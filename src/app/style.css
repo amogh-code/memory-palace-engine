@@ -63,7 +63,7 @@ body[data-night] #step { display: none; }
 @keyframes rise { from { opacity: 0; translate: 0 calc(-50% + 40px); } }
 #end .count strong { font: 800 clamp(5rem, 15vh, 8.5rem)/.8 Eczar, serif; letter-spacing: -.05em; color: var(--lamp); } #end .count span { display: block; font: 700 1.7rem/1.1 Eczar, serif; margin-bottom: 22px; }
 #end h2 { font: 700 1.35rem/1 Eczar, serif; } #end now-you-know p { font-size: 1.14rem; line-height: 1.35; }
-.acts { display: flex; gap: 10px; margin: 24px 0 6px; flex-wrap: wrap; } .acts button, .main { background: #edf1ff; color: #1b2559; font: 700 1.2rem/1 Eczar, serif; padding: 17px 22px 13px; border-radius: 26px 26px 6px 6px; text-shadow: none; } .main, .acts .main { background: var(--rani); color: #fff; }
+.acts { position: sticky; bottom: 0; display: flex; gap: 10px; margin: 24px 0 6px; flex-wrap: wrap; } .acts button, .main { background: #edf1ff; color: #1b2559; font: 700 1.2rem/1 Eczar, serif; padding: 17px 22px 13px; border-radius: 26px 26px 6px 6px; text-shadow: none; } .main, .acts .main { background: var(--rani); color: #fff; }
 
 /* Drawers */
 dialog { margin: auto; width: min(560px, calc(100vw - 28px)); max-height: calc(100dvh - 40px); overflow: auto; border: 0; padding: 34px 30px 28px; background: var(--lime); color: var(--ink); border-radius: 60px 60px 10px 10px; box-shadow: 0 20px 80px #0d143a80; } dialog::backdrop { background: #17204c8c; }

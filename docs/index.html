@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Memory Palace Engine</title>
+<meta name="description" content="Drop in a textbook chapter and walk through it. Every idea becomes a statue, and the shape of each room is the shape of the idea.">
+<meta name="theme-color" content="#8fb7dc">
+<meta property="og:title" content="Memory Palace Engine">
+<meta property="og:description" content="Drop in a textbook chapter and walk through it.">
+<meta property="og:image" content="https://amogh-code.github.io/memory-palace-engine/pictures/doors.jpg">
+<link rel="icon" href="./icon.svg">
+<link rel="preload" href="./fonts/eczar.woff2" as="font" type="font/woff2" crossorigin>
+  <script type="module" crossorigin src="./assets/index-ByNZ9xpf.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-Bvvl_r5Q.css">
+</head>
+<body data-at="load">
+<canvas id="c" tabindex="0" aria-label="A palace you can walk through. Drag to look, tap a statue or the floor to go there, or use the arrow keys."></canvas>
+<div id="veil"></div>
+
+<header id="title">
+  <h1>Push the doors open.</h1>
+</header>
+<nav id="shelf" aria-label="Choose a chapter"></nav>
+
+<div id="room" aria-live="polite"></div>
+<button id="map" aria-label="Map of the palace"></button>
+<div id="sky" role="slider" tabindex="0" aria-label="Pull the sun down for night" aria-valuemin="0" aria-valuemax="1" aria-valuenow="0"><i></i><b></b></div>
+
+<section id="say" aria-live="polite"><div id="sayin"><h2></h2><p></p></div></section>
+<div id="tags" role="group" aria-label="Which idea is under the sheet?"></div>
+<div id="step"><button id="back" data-touch aria-label="Previous statue"><svg viewBox="0 0 24 24"><path d="M15 4 7 12l8 8"/></svg></button><button id="next" data-touch aria-label="Next statue"><svg viewBox="0 0 24 24"><path d="m9 4 8 8-8 8"/></svg></button></div>
+<div id="nudge" aria-live="polite"></div>
+
+<div id="tools">
+  <button id="home" data-touch aria-label="Leave the palace"><svg viewBox="0 0 24 24"><path d="M4 21V11a8 8 0 0 1 16 0v10M9.5 21v-7a2.5 2.5 0 0 1 5 0v7M2.5 21h19"/></svg></button>
+  <button id="hush" data-touch aria-label="Sound" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 19V5L7.5 9.5z"/><path class="on" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/></svg></button>
+  <button id="how" data-touch aria-label="How it works"><svg viewBox="0 0 24 24"><path d="M9 9a3 3 0 1 1 4.3 2.7c-.9.45-1.3 1-1.3 2.3"/><path d="M12 17.6v.2"/></svg></button>
+</div>
+
+<section id="end" hidden>
+  <div class="count"><strong></strong><span></span></div>
+  <now-you-know>
+    <p>You remember places far better than lists.</p>
+    <p>Five minutes in a virtual building worked as well as using your own home.</p>
+    <p>To learn a list, leave each thing somewhere on a walk you know.</p>
+  </now-you-know>
+  <div class="acts"><button id="relight" class="main" data-touch>Light the rest</button><button id="another" data-touch>Another chapter</button></div>
+</section>
+
+<dialog id="bring">
+  <form method="dialog"><button class="x" aria-label="Close" data-touch><svg viewBox="0 0 24 24"><path d="m5 5 14 14M19 5 5 19"/></svg></button></form>
+  <h2>Drop a chapter here.</h2>
+  <label id="drop" data-touch><input type="file" accept=".pdf,.epub,.docx,.html,.htm,.md,.markdown,.txt,text/*,application/pdf"><svg viewBox="0 0 120 84"><path d="M60 78c-14-9-34-10-54-6V12c20-4 40-3 54 6 14-9 34-10 54-6v60c-20-4-40-3-54 6zM60 18v60"/></svg><span>PDF, EPUB, Word, web page or text</span></label>
+  <textarea placeholder="or paste it" aria-label="Paste a chapter" spellcheck="false"></textarea>
+  <p class="msg" role="status"></p>
+  <div class="wings"></div>
+  <button id="raise" class="main" data-touch>Build my palace</button>
+  <small>It stays on this device.</small>
+</dialog>
+
+<dialog id="about">
+  <form method="dialog"><button class="x" aria-label="Close" data-touch><svg viewBox="0 0 24 24"><path d="m5 5 14 14M19 5 5 19"/></svg></button></form>
+  <h2>The shape of the room is the shape of the idea.</h2>
+  <div class="shapes"></div>
+  <details><summary>How it reads a chapter</summary><p>A small tagger marks each word's part of speech. A ranker trained on openly licensed textbooks picks the terms. Cue words such as "first", "whereas" and "led to" decide the shape of the room. It all runs in your browser, with no language model and no server.</p><p>Bold words in your text always become statues.</p></details>
+  <details><summary>How it picks a statue</summary><p>Each term is matched to one of 223 carved objects by meaning. The small one on top is what the word sounds like, or what it does.</p></details>
+  <details><summary>Does this really work?</summary><ul id="proof"></ul></details>
+  <details><summary>Where it goes wrong</summary><ul id="limits"></ul></details>
+</dialog>
+
+<noscript>This palace is built by your browser, so it needs JavaScript.</noscript>
+<script src="https://amogh-code.github.io/signature.js" data-ink="light" defer></script>
+</body>
+</html>

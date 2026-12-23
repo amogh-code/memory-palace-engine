@@ -50,7 +50,8 @@ export class Stage {
     R.rings = P.rings; R.deep = [0.012, 0.045, 0.05];
     for (const r of P.rooms) R.rooms.set(r.i, { id: r.i, dim: 1, lamps: r.stations.map(s => ({ p: [s.lamp[0], s.lamp[1] + 0.14, s.lamp[2]] as V3, b: 0 })), lo: r.lo, hi: r.hi, eye: r.eye, avgDay: [1, 1, 1], avgLamp: [1, 1, 1], cube: null });
     this.spots = P.rooms.flatMap(r => r.stations.map((s, i) => ({ room: r.i, i, n: 0, fact: c.rooms[r.i].facts[i], ...s, base: scaleM(1), aidAt: scaleM(1), spin: 0, spinV: 0, hop: 0, hopV: 0, lit: 0, want: 0, learned: false, got: null })));
-    this.spots.forEach((s, i) => { s.n = i; });
+    // Step back from the big ones until the whole statue fits in view.
+    this.spots.forEach((s, i) => { s.n = i; const dx = s.stand[0] - s.pos[0], dz = s.stand[2] - s.pos[2], d = Math.hypot(dx, dz) || 1, want = s.size * 2.05; for (let k = d + 0.15; k <= want; k += 0.15) { const x = s.pos[0] + (dx / d) * k, z = s.pos[2] + (dz / d) * k; if (!this.ground.ok(x, z) || Math.abs(this.ground.height(x, z) - s.stand[1]) > 0.05) break; s.stand = [x, s.stand[1], z]; } });
     R.flames = this.spots.map(s => ({ p: [s.lamp[0], s.lamp[1] + 0.105, s.lamp[2]] as V3, b: 0, size: 0.085, room: s.room }));
     R.bakeSky(SUN, SUN_POWER, (hash(c.title) % 97) / 7); this.setLight(0); this.hang();
     R.bakeShadow(SUN, P.lo, P.hi);
