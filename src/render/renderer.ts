@@ -1,5 +1,5 @@
 /** Draws the palace. One instance per canvas. */
-import { chain, invert, lookAt, mix, moveM, mulM, ortho, perspective, scaleM, type M4, type V3 } from '../core/math';
+import { chain, invert, lookAt, mix, moveM, mulM, ortho, perspective, scaleM, type M4, type V3, xform } from '../core/math';
 import { STRIDE, type MeshChunk } from '../geom/assemble';
 import { bindTarget, freeTarget, FULLSCREEN_VS, openGL, Program, resolve, target, tex2D, type Caps, type GL, type Target } from './gl';
 import { patternArray } from './patterns';
@@ -40,6 +40,13 @@ export interface FrameOpts {
 
 interface Chunk { vao: WebGLVertexArrayObject; vb: WebGLBuffer; ib: WebGLBuffer; m: MeshChunk }
 
+/** False only when a sculpture is wholly outside the picture. */
+function inView(vp: M4, q: Prop): boolean {
+  const m = q.model, L = q.mesh.lo, H = q.mesh.hi, c = xform(m, [(L[0] + H[0]) / 2, (L[1] + H[1]) / 2, (L[2] + H[2]) / 2]), r = (Math.hypot(H[0] - L[0], H[1] - L[1], H[2] - L[2]) / 2) * Math.max(Math.hypot(m[0], m[1], m[2]), Math.hypot(m[4], m[5], m[6])) * 1.6;
+  const row = (k: number, s: number) => { const a = vp[3] + s * vp[k], b = vp[7] + s * vp[4 + k], d = vp[11] + s * vp[8 + k], w = vp[15] + s * vp[12 + k]; return a * c[0] + b * c[1] + d * c[2] + w > -r * Math.hypot(a, b, d); };
+  return row(0, 1) && row(0, -1) && row(1, 1) && row(1, -1);
+}
+
 export class Renderer {
   readonly gl: GL; readonly caps: Caps;
   private p: Record<string, Program> = {};
@@ -70,6 +77,8 @@ export class Renderer {
     const o = openGL(canvas);
     if (!o) throw new Error('webgl2-missing');
     this.gl = o.gl; this.caps = o.caps;
+    this.gl.vertexAttribI4ui(4, 0, 0, 0, 0); // Sculptures carry no surface number.
+
     const gl = this.gl;
     const mk = (n: string, v: string, f: string, d: string[] = []) => { this.p[n] = new Program(gl, n, v, f, d); };
     const sr = q.shadow >= 4096 ? 'SHADOW_R 1.9' : 'SHADOW_R 1.4';
@@ -98,6 +107,9 @@ export class Renderer {
     gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
     gl.bindVertexArray(null);
   }
+
+  /** Seen from out on the lake, nothing indoors is worth drawing. */
+  far = false;
 
   resize(cssW: number, cssH: number, dpr: number, k = 1) {
     const s = Math.min(dpr, this.q.scale) * k, w = Math.max(16, Math.round(cssW * s)), h = Math.max(16, Math.round(cssH * s));
@@ -162,6 +174,12 @@ export class Renderer {
     gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
     gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     if (this.caps.anisoExt) gl.texParameterf(gl.TEXTURE_2D_ARRAY, this.caps.anisoExt.TEXTURE_MAX_ANISOTROPY_EXT, this.caps.aniso);
+  }
+
+  /** Rewrites one plaque. */
+  setTextLayer(i: number, l: Uint8Array, w: number, h: number) {
+    const gl = this.gl; gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.text); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+    gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, i, w, h, 1, gl.RED, gl.UNSIGNED_BYTE, l); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4); gl.generateMipmap(gl.TEXTURE_2D_ARRAY);
   }
 
   mesh(d: MeshData): PropMesh {
@@ -266,7 +284,7 @@ export class Renderer {
     const seen = vis ? new Set(vis) : null;
     gl.disable(gl.CULL_FACE);
     for (const q of this.props) {
-      if (q.hidden || q.fade <= 0 || (seen && !seen.has(q.room))) continue;
+      if (q.hidden || q.fade <= 0 || (seen && !seen.has(q.room)) || (this.far && q.room >= 0) || !inView(vp, q)) continue;
       if (q.room !== last) { this.room(P, this.rooms.get(q.room), o.cubes); last = q.room; }
       P.m4('uModel', q.model).v3s('uSH[0]', q.sh).f('uFade', q.fade).v3('uTintP', q.tint);
       gl.bindVertexArray(q.mesh.vao); gl.drawElements(gl.TRIANGLES, q.mesh.count, gl.UNSIGNED_INT, 0); this.drawn += q.mesh.count;
@@ -284,7 +302,7 @@ export class Renderer {
     gl.frontFace(gl.CCW);
     // Sky last: only where nothing else was drawn.
     const L = this.light;
-    this.p.sky.use().m4('uInvVP', invert(vp)).v3('uCam', eye).v3('uSunDir', L.sunDir).tex('uSky', 1, gl.TEXTURE_2D, L.night > 0.5 ? this.skyNight.color : this.skyDay.color).f('uSkyGain', L.skyGain).f('uNight', L.night).f('uTime', this.time).v3('uDisc', [L.sunCol[0] * 14, L.sunCol[1] * 14, L.sunCol[2] * 14]);
+    this.p.sky.use().m4('uInvVP', invert(vp)).v3('uCam', eye).v3('uSunDir', L.sunDir).tex('uSky', 1, gl.TEXTURE_2D, L.night > 0.5 ? this.skyNight.color : this.skyDay.color).f('uSkyGain', L.skyGain * (L.night > 0.5 ? 1.5 : 1.45)).f('uNight', L.night).f('uTime', this.time).v3('uDisc', [L.sunCol[0] * 14, L.sunCol[1] * 14, L.sunCol[2] * 14]);
     gl.depthMask(false); this.fullscreen(); gl.depthMask(true);
   }
 
@@ -346,7 +364,7 @@ export class Renderer {
     this.mips.forEach((m, i) => { bindTarget(gl, m); this.p.down.tex('uT', 2, gl.TEXTURE_2D, src.color).v2('uPx', 1 / src.w, 1 / src.h).f('uFirst', i ? 0 : 1); this.fullscreen(); src = m; });
     const next = 1 - this.meterAt;
     bindTarget(gl, this.meters[next]);
-    const ex = o.exposure ?? (L.night > 0.5 ? [0.3, 3.4] : [0.05, 2.4]);
+    const ex = o.exposure ?? (L.night > 0.5 ? [0.3, 5.5] : [0.05, 2.4]);
     this.p.meter.use().tex('uT', 2, gl.TEXTURE_2D, this.mips[Math.min(3, this.mips.length - 1)].color).tex('uPrev', 3, gl.TEXTURE_2D, this.meters[this.meterAt].color).f('uRate', this.meterFresh ? 1 : 1 - Math.exp(-o.dt * 1.7)).f('uLo', ex[0]).f('uHi', ex[1]);
     this.fullscreen(); this.meterAt = next; this.meterFresh = false;
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE);

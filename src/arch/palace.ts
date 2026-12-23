@@ -184,7 +184,7 @@ function blank(kit: Kit, sk: RoomSkin, a: number, b: number, base: number, top: 
   if (n < 1 || top < 4) { f(a, b, base, top); return; }
   f(a, b, base, y0); f(a, b, 3.3, top);
   for (let i = 0; i < n; i++) {
-    const x0 = a + i * W, x1 = x0 + W, cx = (x0 + x1) / 2, r = 0.56, sp = 2.1, dz = 0.12, c = archCurve(r, 0.55, 5, 0.05, 0.05, 4);
+    const x0 = a + i * W, x1 = x0 + W, cx = (x0 + x1) / 2, r = 0.56, sp = 2.1, dz = 0.09, c = archCurve(r, 0.55, 5, 0.05, 0.05, 4);
     f(x0, cx - r, y0, sp); f(cx + r, x1, y0, sp);
     spandrel(kit, c, cx, sp, x0, x1, 3.3, z, sk.outer, -1);
     const back = z + dz;

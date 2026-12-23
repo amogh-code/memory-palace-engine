@@ -4,7 +4,7 @@ export interface Tok { w: string; t: string; /** Offsets into the sentence. */ a
 const ABBR = /(?:^|[\s(])(?:Mr|Mrs|Ms|Dr|Prof|St|Jr|Sr|vs|etc|e\.g|i\.e|cf|al|Fig|Figs|No|Vol|pp|ca|c|approx|U\.S|U\.K|B\.C|A\.D|Inc|Ltd|Co|Gen|Col|Gov|Rev|[A-Z])\.$/;
 export function sentences(p: string): string[] {
   const out: string[] = []; let from = 0;
-  const re = /[.!?]["'”’)\]]*(?=\s+["'“‘(\[]?[A-Z0-9“])|\n+/g;
+  const re = /[.!?]["'”’)\]\uE001]*(?=\s+\uE000?["'“‘(\[]?\uE000?[A-Z0-9“])|\n+/g;
   for (let m; (m = re.exec(p)); ) {
     const end = m.index + m[0].length, s = p.slice(from, end).trim();
     if (m[0][0] === '.' && ABBR.test(p.slice(Math.max(0, m.index - 8), m.index + 1)) && !/\b[A-Z][a-z]{3,}\.$/.test(s)) continue;

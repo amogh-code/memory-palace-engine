@@ -2,8 +2,8 @@
 import type { Lexicon } from './lexicon';
 import type { Tok } from './tag';
 
-export interface Sent { text: string; toks: Tok[]; para: number; li?: boolean; ordered?: boolean }
-export interface Term { key: string; label: string; score: number; at: { s: number; a: number; b: number }[]; f: number[] }
+export interface Sent { text: string; toks: Tok[]; para: number; li?: boolean; ordered?: boolean; /** Words the author set in bold. */ marks?: [number, number][] }
+export interface Term { key: string; label: string; score: number; at: { s: number; a: number; b: number }[]; f: number[]; bold?: boolean }
 
 const STOP = new Set('this that these those thing things way ways example examples figure table chapter section part number lot kind type types form use case time times year years day people person place area fact result something anything everything other others same many most such first second third one two three bit group set end amount process question answer reason term terms word words name following above course idea problem use uses example link learning step steps stage stages study topic text book unit lesson page author authors'.split(' '));
 const DET = /^(?:the|a|an|this|that|these|those|its|their|his|her|our|your|my|some|any|each|every|all|both|no|many|most|several|few|other|such|certain|various|different|same|own|main|entire|whole|new|important|common|specific|particular|large|small|major|good|great|key|several|first|second|third|next|last|final|two|three|four|five|six)$/i;
@@ -53,6 +53,12 @@ export function findTerms(sents: Sent[], heading: string, docCount: Map<string, 
     let q = 0; for (let i = 0; i < N_FEATS; i++) q += w[i] * e.f[i];
     e.score = 1 / (1 + Math.exp(-q));
   }
+  // Bold words are the author's own choice, so they win.
+  sents.forEach((s, si) => { for (const [a, b] of s.marks ?? []) {
+    const label = s.text.slice(a, b), key = label.split(/\s+/).map(norm).join(' '); let e = list.find(q => q.key === key);
+    if (!e) list.push((e = { key, label, score: 0, at: [], f: [] }));
+    e.at = e.at.filter(o => o.s !== si); e.at.unshift({ s: si, a, b }); e.score = 0.99; e.bold = true;
+  } });
   return list.sort((a, b) => b.score - a.score);
 }
 export const WEIGHTS: number[] = [-1.597,1.203,0.151,-0.314,-3.632,1.144,0.312,2.369,0.424,2.095,0.603,0.061,0.482,-0.915,-0.001,0.525,-0.302];

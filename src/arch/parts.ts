@@ -180,10 +180,10 @@ export function opening(kit: Kit, p: Opening, sk: RoomSkin) {
     kit.quad([x - a, sill, 0], [x + a, sill, 0], [x + a, sill, -d], [x - a, sill, -d], sk.trim, [0, 0], { n: [0, 1, 0] });
   }
   if (p.kind === 'niche') {
-    const back = p.back ?? sk.niche, z = -d;
-    kit.quad([x - a, sill, z], [x + a, sill, z], [x + a, spring, z], [x - a, spring, z], back, [-a, sill]);
+    const back = p.back ?? sk.niche, z = -d, e = 0.025, g = 1 + e / a; // The back tucks in behind the sides so no light gets through the corner.
+    kit.quad([x - a - e, sill, z], [x + a + e, sill, z], [x + a + e, spring, z], [x - a - e, spring, z], back, [-a - e, sill]);
     kit.grid(c.length - 1, 1, (u, _v, i, j) => {
-      const q: V2 = j ? [c[i].x, c[i].y] : [mix(-a, a, u), 0];
+      const q: V2 = j ? [c[i].x * g, c[i].y * g] : [mix(-a - e, a + e, u), 0];
       return { p: [x + q[0], spring + q[1], z], n: [0, 0, 1], uv: [q[0], spring + q[1]] };
     }, back);
     // Shelf lip.

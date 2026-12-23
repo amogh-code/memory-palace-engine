@@ -52,7 +52,7 @@ export class Reader {
       if (b.k === 'h') { if (!title && (b.level ?? 1) === top && (heads.filter(h => (h.level ?? 1) === top).length === 1 || b === blocks[0] && heads.length > 2)) { title = b.t; continue; } flush(); head = b.t; } else cur.push(b);
     }
     flush();
-    for (const s of secs) s.blocks.forEach((b, i) => { for (const t of sentences(b.t)) s.sents.push({ text: t, toks: this.tg.tag(t), para: i, li: b.k === 'li', ordered: b.o }); });
+    for (const s of secs) s.blocks.forEach((b, i) => { for (const raw of sentences(b.t)) { const { text, marks } = unmark(raw); s.sents.push({ text, marks, toks: this.tg.tag(text), para: i, li: b.k === 'li', ordered: b.o }); } });
     const out: Sec[] = [];
     for (const s of secs) {
       if (/^(?:summary|key terms|review|references|exercises|further reading|glossary|questions|bibliography|notes|see also|external links|check your understanding|learning objectives)/i.test(s.title)) continue;
@@ -127,19 +127,19 @@ export class Reader {
     const out: { f: Fact; i: number }[] = [], keys: string[] = [], busy = new Map<number, number>();
     const clash = (k: string) => used.has(k) || keys.some(q => q === k || (' ' + q + ' ').includes(' ' + k + ' ') || (' ' + k + ' ').includes(' ' + q + ' ') && k.split(' ').length > q.split(' ').length + 1);
     const put = (t: Term, i: number) => { const o = t.at.find(q => q.s === i)!, x = s.sents[i].text; keys.push(t.key); busy.set(i, (busy.get(i) ?? 0) + 1); out.push({ i, f: { term: cap1(x.slice(o.a, o.b)), key: t.key, text: x, a: o.a, b: o.b, year: yearOf(x) ?? undefined, hint: { main: 'box', via: 'means', word: '' } } }); };
-    const n = s.sents.length, want = kind === 'kiosk' ? Math.min(3, Math.max(1, Math.round(n / 2))) : Math.max(2, Math.min(kind === 'gallery' ? 6 : 5, Math.round(n * 0.72) + (n < 5 ? 1 : 0)));
-    const bestFor = (i: number) => { let b: Term | null = null, v = -9; for (const t of terms) { if (clash(t.key) || !t.at.some(q => q.s === i) || t.key.length > 28) continue; const q = Math.log(t.score / (1 - t.score + 1e-6)) * 0.45 + fit(t, i); if (q > v) { v = q; b = t; } } return b; };
+    const n = s.sents.length, bold = s.sents.filter(q => q.marks).length, want = bold > 1 && kind !== 'gallery' ? Math.min(5, bold) : kind === 'kiosk' ? Math.min(3, Math.max(1, Math.round(n / 2))) : Math.max(2, Math.min(kind === 'gallery' ? 6 : 5, Math.round(n * 0.72) + (n < 5 ? 1 : 0)));
+    const bestFor = (i: number) => { let b: Term | null = null, v = -9; for (const t of terms) { if (clash(t.key) || !t.at.some(q => q.s === i) || t.key.length > 28) continue; const q = Math.log(t.score / (1 - t.score + 1e-6)) * 0.45 + fit(t, i) + (t.bold ? 6 : 0); if (q > v) { v = q; b = t; } } return b; };
     if (kind === 'gallery' || kind === 'stepwell' || kind === 'rotunda' || kind === 'cascade') {
       // Order is the point, so every step gets its own statue, in the text's order.
-      let ids = s.sents.map((_, i) => i).filter(good);
-      if (kind === 'gallery') { const seen = new Set<number>(); ids = ids.filter(i => { const y = yearOf(s.sents[i].text); if (y === null || seen.has(y)) return false; seen.add(y); return true; }); }
+      let ids = s.sents.map((_, i) => i).filter(i => good(i) && (bold < 3 || !!s.sents[i].marks));
+      if (kind === 'gallery') { const seen = new Set<number>(); ids = ids.filter(i => { const y = yearOf(s.sents[i].text); if (y === null || (seen.has(y) && !s.sents[i].marks)) return false; seen.add(y); return true; }); }
       const cue = (i: number) => { const x = s.sents[i].text; return (CUES[kind] ?? []).reduce((a, [re, w]) => a + ((x.match(re) ?? []).length ? w : 0), 0) + (s.sents[i].li ? 2 : 0) + (terms.find(t => t.at.some(q => q.s === i))?.score ?? 0); };
       const lim = kind === 'cascade' ? 5 : 6;
       if (ids.length > lim) ids = ids.map(i => ({ i, c: cue(i) })).sort((a, b) => b.c - a.c).slice(0, lim).map(q => q.i).sort((a, b) => a - b);
       for (const i of ids) { const t = bestFor(i); if (t) put(t, i); }
     } else {
       for (const t of terms) {
-        if (out.length >= want) break; if (clash(t.key) || t.key.length > 28 || (t.score < (n < 7 ? 0.03 : 0.12) && out.length >= 2)) continue;
+        if (out.length >= want) break; if (bold > 1 && !t.bold) continue; if (clash(t.key) || t.key.length > 28 || (t.score < (n < 7 ? 0.03 : 0.12) && out.length >= 2)) continue;
         const c = t.at.map(q => q.s).filter((i, k, a) => a.indexOf(i) === k && good(i) && !busy.has(i)).map(i => ({ i, v: fit(t, i) })).sort((a, b) => b.v - a.v)[0];
         if (c) put(t, c.i);
       }
@@ -152,10 +152,10 @@ export class Reader {
   hint(f: Fact, doc: Map<string, number>, objs: Map<string, number>, here: Set<string> = new Set()): Hint {
     const ws = f.term.split(/[\s-]+/).filter(w => !/^(?:of|the|and)$/i.test(w)), taken = (o: string) => (objs.get(o) ?? 0) * 0.13 + (here.has(o) ? 0.6 : 0);
     const c: { o: string; v: number; w: string }[] = [];
-    ws.forEach((w, i) => { const e = this.lex.get(w); if (!e) return; const common = Math.min(4, doc.get(norm(w)) ?? 0) * 0.045; c.push({ o: e.obj, v: e.sure - common - taken(e.obj) + (i === ws.length - 1 ? 0.04 : 0.06), w }); });
+    ws.forEach((w, i) => { const e = this.lex.get(w); if (!e || (PLAIN.test(w) && ws.length > 1)) return; const common = Math.min(4, doc.get(norm(w)) ?? 0) * 0.045; c.push({ o: e.obj, v: e.sure - common - taken(e.obj) + (i === ws.length - 1 ? 0.04 : 0.06), w }); });
     // Look round the sentence too, in case the term itself says little.
     const toks = this.tg.tag(f.text), near: { o: string; v: number; w: string; after: boolean; sure: number }[] = [];
-    for (const t of toks) { if (!/NOUN|PROPN|VERB/.test(t.t) || (t.a >= f.a && t.b <= f.b)) continue; const e = this.lex.get(t.w); if (e && e.zipf < 5.6) near.push({ o: e.obj, after: t.a > f.b && t.t !== 'VERB', sure: e.sure, v: e.sure - taken(e.obj) - Math.max(0, e.zipf - 4) * 0.12 + (t.a > f.b ? 0.05 : 0) - (t.t === 'VERB' ? 0.12 : 0), w: t.w }); }
+    for (const t of toks) { if (!/NOUN|PROPN|VERB/.test(t.t) || (t.a >= f.a && t.b <= f.b)) continue; const e = this.lex.get(t.w); if (e && e.zipf < 5.6 && !PLAIN.test(t.w)) near.push({ o: e.obj, after: t.a > f.b && t.t !== 'VERB', sure: e.sure, v: e.sure - taken(e.obj) - Math.max(0, e.zipf - 4) * 0.12 + (t.a > f.b ? 0.05 : 0) - (t.t === 'VERB' ? 0.12 : 0), w: t.w }); }
     c.sort((a, b) => b.v - a.v); near.sort((a, b) => b.v - a.v);
     let main = c[0]; if (!main || (main.v < 0.62 && near[0] && near[0].v > main.v + 0.22)) main = near[0] ?? main ?? { o: 'scroll', v: 0, w: f.term };
     const h: Hint = { main: main.o, via: 'means', word: main.w }; objs.set(main.o, (objs.get(main.o) ?? 0) + 1);
@@ -166,21 +166,32 @@ export class Reader {
     return h;
   }
 }
+/** Words that point or count, and say nothing you could sculpt. */
+const PLAIN = /^(?:left|right|first|second|third|fourth|north|south|east|west|high|low|one|two|three|way|years?|fell|main|new|old|north(?:ern)?|charge|great|public|free|top|power)$/i;
+/** Bold runs travel inside the text between two private characters. */
+export const BOLD: [string, string] = ['\uE000', '\uE001'];
+function unmark(raw: string): { text: string; marks?: [number, number][] } {
+  if (!raw.includes(BOLD[0])) return { text: raw.replace(/\uE001/g, '') };
+  let text = '', at = -1; const marks: [number, number][] = [];
+  for (const c of raw) { if (c === BOLD[0]) at = text.length; else if (c === BOLD[1]) { const w = text.slice(at), q = w.replace(/[\s.,;:]+$/, ''); if (at >= 0 && q.length > 2 && q.length < 32) marks.push([at, at + q.length]); at = -1; } else text += c; }
+  return { text, marks: marks.length ? marks : undefined };
+}
 const cap1 = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 /** Plain text or Markdown to blocks. */
 export function fromText(t: string): Block[] {
   const out: Block[] = []; let para: string[] = [];
   const flush = () => { if (para.length) out.push({ k: 'p', t: para.join(' ').replace(/\s+/g, ' ').trim() }); para = []; };
-  const strip = (s: string) => s.replace(/!\[[^\]]*\]\([^)]*\)/g, '').replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/(\*\*|__|\*|`)(.+?)\1/g, '$2').replace(/\[\d+\]/g, '').trim();
+  const strip = (s: string) => s.replace(/!\[[^\]]*\]\([^)]*\)/g, '').replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/(\*\*|__)(.+?)\1/g, `${BOLD[0]}$2${BOLD[1]}`).replace(/(\*|`)(.+?)\1/g, '$2').replace(/\[\d+\]/g, '').trim();
+  const plain = (s: string) => strip(s).replace(/[\uE000\uE001]/g, '');
   const L = t.replace(/\r/g, '').split('\n');
   L.forEach((raw, i) => {
     const l = raw.trim(); let m: RegExpExecArray | null;
     if (!l) { flush(); return; }
-    if ((m = /^(#{1,6})\s+(.*)/.exec(l))) { flush(); out.push({ k: 'h', level: m[1].length, t: strip(m[2]) }); return; }
+    if ((m = /^(#{1,6})\s+(.*)/.exec(l))) { flush(); out.push({ k: 'h', level: m[1].length, t: plain(m[2]) }); return; }
     if ((m = /^(?:[-*•·]|(\d{1,2})[.)])\s+(.*)/.exec(l))) { flush(); out.push({ k: 'li', o: !!m[1], t: strip(m[2]) }); return; }
     const alone = !L[i - 1]?.trim() && (!L[i + 1]?.trim() || para.length === 0 && L[i + 1].trim().length > 60);
-    if (alone && l.length < 70 && !/[.!?:;,]$/.test(l) && /^[\p{Lu}\d]/u.test(l) && L.slice(i + 1).some(q => q.trim())) { flush(); out.push({ k: 'h', level: out.length ? 2 : 1, t: strip(l) }); return; }
+    if (alone && l.length < 70 && !/[.!?:;,]$/.test(l) && /^[\p{Lu}\d]/u.test(l) && L.slice(i + 1).some(q => q.trim())) { flush(); out.push({ k: 'h', level: out.length ? 2 : 1, t: plain(l) }); return; }
     para.push(strip(l));
   });
   flush(); return out.filter(b => b.t);

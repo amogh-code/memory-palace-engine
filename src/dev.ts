@@ -69,3 +69,14 @@ w.objects = (names: string[], cols: number, detail = 84) => {
   return { url: cv.toDataURL('image/jpeg', 0.92), ms };
 };
 void moveM;
+
+// Prebakes a demo: reads the chapter, builds its palace and traces its light at full quality.
+import { getReader } from './app/shelf';
+import { specsOf, SUN } from './app/stage';
+import { saveLight } from './light/job';
+import { fromText } from './reader/read';
+w.prebake = async (md: string, rays: number[]) => {
+  const c = (await getReader()).read(fromText(md)), l = await bake(buildPalace(specsOf(c), c.title), SUN, { workers: 4, steps: rays, probeRays: 1200 }), z = await saveLight(l);
+  let s = ''; for (let i = 0; i < z.length; i += 8192) s += String.fromCharCode(...z.subarray(i, i + 8192));
+  return { chapter: JSON.stringify(c), light: btoa(s), W: l.W, H: l.H };
+};

@@ -163,10 +163,13 @@ export function meshShape(s: Shape, n = 56): Raw {
     nrm[v * 3] = nx; nrm[v * 3 + 1] = ny; nrm[v * 3 + 2] = nz;
     let o = 0, w = 1; for (const t of [0.03, 0.08, 0.17, 0.3]) { o += w * Math.max(0, t * R0 * 1.4 - s.d(x + nx * t * R0 * 1.4, y + ny * t * R0 * 1.4, z + nz * t * R0 * 1.4)) / (t * R0 * 1.4); w *= 0.75; }
     ao[v] = clamp(127 * (1 - o * 0.42), 12, 127);
-    const m = s.m(x - nx * 0.002, y - ny * 0.002, z - nz * 0.002);
-    for (let c = 0; c < 3; c++) col[v * 4 + c] = clamp(Math.sqrt(m.c[c]) * 255, 0, 255); col[v * 4 + 3] = m.f;
+    // Average the colour over the patch this point stands for, so painted edges are smooth.
+    const m = s.m(x - nx * 0.002, y - ny * 0.002, z - nz * 0.002), ax = Math.abs(ny) < 0.9 ? [nz, 0, -nx] : [0, -nz, ny], al = (h * 0.55) / (len3(ax[0], ax[1], ax[2]) || 1), tx = ax[0] * al, ty = ax[1] * al, tz = ax[2] * al, bx = ny * tz - nz * ty, by = nz * tx - nx * tz, bz = nx * ty - ny * tx, sum = [m.c[0] * 2, m.c[1] * 2, m.c[2] * 2];
+    for (const [p, q] of RING) { const k = s.m(x + tx * p + bx * q - nx * 0.002, y + ty * p + by * q - ny * 0.002, z + tz * p + bz * q - nz * 0.002); for (let c = 0; c < 3; c++) sum[c] += k.c[c]; }
+    for (let c = 0; c < 3; c++) col[v * 4 + c] = clamp(Math.sqrt(sum[c] / 8) * 255, 0, 255); col[v * 4 + 3] = m.f;
     lo[0] = Math.min(lo[0], x); lo[1] = Math.min(lo[1], y); lo[2] = Math.min(lo[2], z); hi[0] = Math.max(hi[0], x); hi[1] = Math.max(hi[1], y); hi[2] = Math.max(hi[2], z);
   }
   return { pos: new Float32Array(P), nrm, col, ao, index: new Uint32Array(I), lo, hi };
 }
+const RING: [number, number][] = [[1, 0], [0.5, 0.87], [-0.5, 0.87], [-1, 0], [-0.5, -0.87], [0.5, -0.87]];
 const EDGE: [number, number][] = [[0, 1], [2, 3], [4, 5], [6, 7], [0, 2], [1, 3], [4, 6], [5, 7], [0, 4], [1, 5], [2, 6], [3, 7]];
