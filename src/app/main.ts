@@ -194,5 +194,5 @@ function frame(dt: number) {
   stage.frame(rig.view(), rig.room, dt, { fade: rig.fade, all: at === 'end' });
 }
 let roomT = 0;
-if (Q.has('debug')) Object.assign(window, { palace: { stage, rig, R, frame, visit, turn, finish, enter, ask, settle, open, raise, size, get cur() { return cur; }, get at() { return at; }, furnished: () => furnished } });
+if (Q.has('debug')) Object.assign(window, { palace: { stage, rig, R, frame, visit, turn, finish, enter, ask, settle, open, raise, size, get cur() { return cur; }, get at() { return at; }, furnished: () => furnished, where: (i: number) => project(stage.spots[i].pos, stage.spots[i].size * 0.5) } });
 shelf(); void open(Q.get('chapter') ?? DEMOS[0].id); if (!Q.has('still')) requestAnimationFrame(tick);

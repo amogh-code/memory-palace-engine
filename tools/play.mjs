@@ -1,0 +1,26 @@
+/** Plays a whole visit with real clicks and drags, the way a person would: node tools/play.mjs [chapter] [WxH] */
+import { chromium } from 'playwright-core';
+const ch = process.argv[2] ?? 'heart', [w, h] = (process.argv[3] ?? '640x400').split('x').map(Number), phone = w < 600, base = process.env.BASE ?? 'http://localhost:5199/';
+const b = await chromium.launch({ executablePath: process.env.CHROME ?? '/usr/bin/google-chrome', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox'] }), p = await b.newPage({ viewport: { width: w, height: h }, hasTouch: phone, isMobile: phone, reducedMotion: process.env.CALM ? 'reduce' : 'no-preference' });
+const bad = []; p.on('pageerror', e => bad.push(e.stack.slice(0, 500))); p.on('console', m => { if (m.type() === 'error' && !/ERR_TUNNEL|Failed to load resource/.test(m.text())) bad.push(m.text().slice(0, 300)); });
+await p.goto(`${base}?debug&q=low${process.env.QS ?? ''}`); const at = s => p.waitForFunction(s, null, { timeout: 30000 }); await at('window.palace && palace.at === "out"');
+// Extra steps between drawn frames, so an hour's walk does not take an hour here.
+await p.evaluate(() => { setInterval(() => { const R = palace.R, f = R.frame, c = R.captureRoom; R.frame = R.captureRoom = () => {}; for (let i = 0; i < 6; i++) palace.frame(0.04); R.frame = f; R.captureRoom = c; }, 20); });
+const click = async q => { const r = await p.locator(q).boundingBox(); if (!r) throw new Error('nothing to press: ' + q); if (phone) await p.touchscreen.tap(r.x + r.width / 2, r.y + r.height / 2); else await p.mouse.click(r.x + r.width / 2, r.y + r.height / 2); };
+const drag = async (x0, y0, x1, y1) => { await p.mouse.move(x0, y0); await p.mouse.down(); for (let i = 1; i <= 8; i++) await p.mouse.move(x0 + (x1 - x0) * i / 8, y0 + (y1 - y0) * i / 8); await p.mouse.up(); };
+if (ch !== 'volcanoes') { await click(`#shelf [data-id=${ch}]`); await at('palace.stage.chapter.title !== "Volcanoes" && palace.at === "out"'); } await p.evaluate('palace.furnished()');
+await p.waitForTimeout(300); await drag(w * 0.55, h * 0.45, w * 0.55 + 30, h * 0.45); if (await p.evaluate('palace.at') !== 'out') console.log('! a small push opened the doors');
+await drag(w * 0.4, h * 0.5, w * 0.95, h * 0.5); await at('palace.at === "walk"'); console.log('doors open');
+const n = await p.evaluate('palace.stage.spots.length'); let t = Date.now();
+for (let i = 0; i < n; i++) { await at(`palace.cur === ${i} && !palace.rig.moving && document.querySelector('#say').classList.contains('on')`); const s = await p.evaluate(`({ d: Math.hypot(palace.rig.x - palace.stage.spots[${i}].stand[0], palace.rig.z - palace.stage.spots[${i}].stand[2]), t: document.querySelector('#say h2').textContent, f: palace.stage.spots[${i}].fact.term })`); if (s.d > 0.4 || s.t !== s.f) console.log('! stop', i, s); if (i < n - 1) await click('#next'); }
+console.log('walked past', n, 'statues,', await p.evaluate('palace.stage.spots.filter(s => s.learned).length'), 'learned', ((Date.now() - t) / 1000).toFixed(0) + ' s');
+const s = await p.locator('#sky').boundingBox(); await drag(s.x + s.width / 2, s.y + 26, s.x + s.width / 2, s.y + s.height - 8); await at('palace.stage.night'); console.log('sun down');
+const answer = async (i, how) => {
+  await at(`palace.cur === ${i} && palace.stage.night && document.querySelector('#tags').childElementCount > 1 && !palace.rig.moving`); await p.waitForTimeout(1150); const term = await p.evaluate(`palace.stage.spots[${i}].fact.term`), tags = await p.locator('#tags button').allTextContents(); if (tags.filter(k => k === term).length !== 1) console.log('! tags', term, tags);
+  if ((await p.locator('#say').innerText()).toLowerCase().includes(term.toLowerCase())) console.log('! gives it away:', term);
+  if (how === 'peek') { const q = await p.evaluate(`palace.where(${i})`); await p.mouse.click(q[0], q[1]); } else { if (how === 'wrong') await p.locator('#tags button', { hasNotText: term }).first().click(); await p.locator('#tags button').nth(tags.indexOf(term)).click({ force: true }); }
+  await at(`palace.stage.spots[${i}].got !== null`); if ((await p.evaluate(`palace.stage.spots[${i}].got`)) !== (how === 'right')) console.log('! wrong mark for', how, term); if (how !== 'right') { await at('!document.querySelector("#next").disabled && getComputedStyle(document.querySelector("#step")).display !== "none"'); await p.waitForTimeout(500); await click('#next'); }
+};
+t = Date.now(); for (let i = 0; i < n; i++) await answer(i, i === 1 ? 'wrong' : i === 3 ? 'peek' : 'right'); await at('palace.at === "end"'); console.log('end:', (await p.locator('#end .count').innerText()).replace(/\s+/g, ' '), ((Date.now() - t) / 1000).toFixed(0) + ' s');
+await p.waitForTimeout(4200); await click('#relight'); await answer(1, 'right'); await answer(3, 'right'); await at('palace.at === "end"'); console.log('again:', (await p.locator('#end .count').innerText()).replace(/\s+/g, ' ')); await p.waitForTimeout(4000); await click('#another'); await at('palace.at === "out" && !palace.stage.night'); console.log('back outside'); await p.waitForTimeout(300); await p.keyboard.press('Enter'); await at('palace.at === "walk"'); console.log('in again');
+console.log(bad.length ? 'ERRORS\n' + bad.join('\n') : 'no errors'); await b.close();

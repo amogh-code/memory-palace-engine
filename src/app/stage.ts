@@ -11,6 +11,7 @@ import { PROP_STRIDE, Renderer, type Flame, type LightState, type MeshData, type
 import { all, at, ball, box, cyl, F, mat, ring, rx, turn } from '../sculpt/sdf';
 import { sculptRaw } from '../sculpt/build';
 import type { Carver } from './carve';
+import { Nav } from './path';
 import { Cloth } from './cloth';
 
 export const KIND_NAME: Record<RoomKind, string> = { stepwell: 'Stepwell', rotunda: 'Rotunda', mirror: 'Mirror Hall', garden: 'Garden', cascade: 'Cascade', gallery: 'Long Gallery', kiosk: 'Kiosk', hall: 'Pillared Hall' };
@@ -35,14 +36,14 @@ function plaque(term: string): Uint8Array {
 }
 
 export class Stage {
-  palace!: Palace; ground!: Ground; chapter!: Chapter; spots: Spot[] = []; specs: RoomSpec[] = []; lightK = 0; private probes: Float32Array = new Float32Array(0); private stop = { stop: false };
+  palace!: Palace; ground!: Ground; nav!: Nav; chapter!: Chapter; spots: Spot[] = []; specs: RoomSpec[] = []; private probes: Float32Array = new Float32Array(0); private stop = { stop: false };
   private doors: Prop[] = []; door = 0; private diya: MeshData | null = null; private leaf: MeshData | null = null; afloat: Flame[] = []; floatAt = 0; private dirty = new Set<number>(); private gen = 0; private flat = new Float32Array(54); private meshData = new WeakMap<PropMesh, MeshData>();
   constructor(readonly R: Renderer, readonly carver: Carver) { [6, 6.4, 7.4].forEach((v, k) => { this.flat[k] = v; this.flat[27 + k] = [2, 1.2, 0.5][k]; }); }
 
   build(c: Chapter): Palace {
     this.stop.stop = true; this.stop = { stop: false }; this.gen++;
     this.chapter = c; this.specs = specsOf(c);
-    const P = (this.palace = buildPalace(this.specs, c.title)), R = this.R; this.ground = new Ground(P);
+    const P = (this.palace = buildPalace(this.specs, c.title)), R = this.R; this.ground = new Ground(P); this.nav = new Nav(this.ground, P);
     const { W, H } = packLightmap(P.patches), ch = buildChunks(P.patches, P.table, W, H);
     R.setScene(ch.filter(k => k.id !== LAKE), P.table.pack(), ch.find(k => k.id === LAKE) ?? null);
     R.setText(P.labels.map(l => plaque(c.rooms[l.room].facts[l.st].term)), 512, 128);
@@ -104,7 +105,7 @@ export class Stage {
     const n = this.spots.length;
     for (const p of this.R.props) { const s = this.spots.find(q => q.room === p.room && (q.main === p || q.aid === p || q.sheet === p)) ?? this.spots.find(q => q.room === p.room && Math.hypot(p.model[12] - q.lamp[0], p.model[14] - q.lamp[2]) < 0.05); if (s) p.sh = this.sh(s); }
     for (const r of this.palace.rooms) { const v = this.R.rooms.get(r.i)!, o = (n + r.i) * 54; for (let k = 0; k < 3; k++) { v.avgDay[k] = Math.max(0.01, l.probes[o + k] * 0.282); v.avgLamp[k] = Math.max(0.002, l.probes[o + 27 + k] * 0.282); } this.dirty.add(r.i); }
-    this.lightK = 1;
+    this.setLight(this.night ? 1 : 0);
   }
   /** Bakes light for a new chapter while you are already inside it. */
   async light(workers: number, onProgress: (k: number) => void) {
@@ -115,8 +116,8 @@ export class Stage {
   setLight(k: number) {
     const a = k < 0.5 ? DAY : NIGHT, L = this.R.light; Object.assign(L, { ...a, sunCol: [...a.sunCol], dayTint: [...a.dayTint] });
     if (k > 0 && k < 0.5) { const q = k * 2, w: V3 = [1.25, 0.55, 0.3]; for (let i = 0; i < 3; i++) { L.sunCol[i] = DAY.sunCol[i] * mix(1, w[i] * 0.5, q); L.dayTint[i] = mix(1, w[i] * 0.45, q); } L.skyGain = mix(1, 0.5, q); }
-    // Moonlight barely reaches some rooms, so your eyes adjust to each one.
-    for (const r of this.R.rooms.values()) { const lum = r.avgDay[0] * 0.3 + r.avgDay[1] * 0.6 + r.avgDay[2] * 0.1; r.dim = k >= 0.5 ? Math.min(4, Math.max(1, 2.6 / Math.max(0.1, lum))) : 1; this.dirty.add(r.id); }
+    // Light barely reaches some rooms, so your eyes adjust to each one.
+    for (const r of this.R.rooms.values()) { const lum = r.avgDay[0] * 0.3 + r.avgDay[1] * 0.6 + r.avgDay[2] * 0.1; r.dim = Math.min(5.5, Math.max(1, Math.pow((k >= 0.5 ? 2.6 : 1.5) / Math.max(0.03, lum), 0.75))); this.dirty.add(r.id); }
   }
   get night() { return this.R.light.night > 0.5; }
 

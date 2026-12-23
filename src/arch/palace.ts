@@ -252,7 +252,7 @@ function outside(kit: Kit, t: SurfaceTable, sk: RoomSkin, rooms: RoomOut[], isl:
 export class Ground {
   constructor(readonly p: Palace) {}
   roomAt(x: number, z: number, y?: number): number {
-    for (const r of this.p.rooms) { if (x > r.rect.x0 && x < r.rect.x1 && z > r.rect.z0 && z < r.rect.z1 && (y === undefined || Math.abs(y - r.y) < 9)) return r.i; }
+    for (const r of this.p.rooms) { if (x > r.rect.x0 - 0.02 && x < r.rect.x1 + 0.02 && z > r.rect.z0 - 0.02 && z < r.rect.z1 + 0.02 && (y === undefined || Math.abs(y - r.y) < 9)) return r.i; }
     return OUTSIDE;
   }
   height(x: number, z: number): number {

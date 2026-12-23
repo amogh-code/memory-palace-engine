@@ -133,12 +133,12 @@ void main(){
 export const PROP_VS = `
 layout(location=0) in vec3 aPos; layout(location=1) in vec4 aNrm; layout(location=2) in vec4 aCol;
 uniform mat4 uVP, uModel; uniform vec4 uClip;
-out vec3 vP; out vec3 vN; out float vAO; out vec3 vCol; flat out int vMat; out float vC; out vec3 vO;
-void main(){ vec4 p = uModel*vec4(aPos,1.0); vP=p.xyz; vO=aPos; vN=mat3(uModel)*aNrm.xyz; vAO=aNrm.w; vCol=aCol.rgb*aCol.rgb; vMat=int(aCol.a*255.0+0.5); vC=dot(uClip,p); gl_Position=uVP*p; }`;
+out vec3 vP; out vec3 vN; out float vAO; out vec3 vCol; flat out int vMat; out float vC; out vec3 vO; out float vG;
+void main(){ vec4 p = uModel*vec4(aPos,1.0); vP=p.xyz; vO=aPos; vN=mat3(uModel)*aNrm.xyz; vAO=aNrm.w; vCol=aCol.rgb*aCol.rgb; vMat=int(aCol.a*255.0+0.5); vG=vMat==5?1.0:0.0; vC=dot(uClip,p); gl_Position=uVP*p; }`;
 
 /** Sculpture finishes: glaze, bronze, gold, marble, clay, glow, glass, wood, cloth, leaf. */
 export const PROP_FS = LIGHT + ROOM_ENV + `
-in vec3 vP; in vec3 vN; in float vAO; in vec3 vCol; flat in int vMat; in float vC; in vec3 vO;
+in vec3 vP; in vec3 vN; in float vAO; in vec3 vCol; flat in int vMat; in float vC; in vec3 vO; in float vG;
 uniform vec3 uSH[18]; uniform sampler2DArray uTexA, uTexB; uniform float uDim, uFade, uOut; uniform vec3 uTintP;
 layout(location=0) out vec4 o;
 vec3 sh(int b, vec3 n){
@@ -170,7 +170,7 @@ void main(){
   vec3 c = col*(1.0-metal)*(E+sun+dir)/PI+spec;
   if(m==0){ float fr=0.04+0.5*pow(1.0-nv,5.0); c += env*fr*0.5; }
   if(m==8){ float f=pow(1.0-nv,3.0); c += col*(E+dir)/PI*f*0.7; }
-  if(m==5) c = vCol*(2.2+0.4*sin(uTime*7.0+vP.x*3.0))*mix(1.0,1.5,nv);
+  c = mix(c, vCol*(2.2+0.4*sin(uTime*7.0+vP.x*3.0))*mix(1.0,1.5,nv), smoothstep(0.3,0.7,vG));
   if(m==6) c = mix(env*0.95+col*E*0.12, c, 0.35)+spec*0.7;
   o = vec4(c,1.0);
 }`;

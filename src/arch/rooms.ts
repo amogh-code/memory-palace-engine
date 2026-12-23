@@ -238,6 +238,7 @@ function stepwell(c: Ctx): Built {
     for (const f of [1, -1]) kit.quad([-sw * f, h - 0.12, z + 0.42 * f], [sw * f, h - 0.12, z + 0.42 * f], [sw * f, h, z + 0.42 * f], [-sw * f, h, z + 0.42 * f], sk.trim, [0, 0], { n: [0, 0, f] });
   }
   for (let i = 0; i < n; i++) way.push({ p: [st[i].stand[0], y(i), st[i].stand[2]], st: i });
+  way.push({ p: [0, bottom, la + 0.45] }); // Then between the two pools, not through one.
   const rounds: [number, number, number][] = [];
   for (let i = 1; i < n; i++) for (const x of [-sw / 3, sw / 3]) rounds.push([x, zs(i) + 0.55, 0.42]);
   const floor = (_x: number, z: number) => {
@@ -365,6 +366,8 @@ function garden(c: Ctx): Built {
     }
   }
   rounds.push([0, 0, 1.75]);
+  // The hedges are knee high, so you may step over the end nearest the pool to reach a statue.
+  for (const b of blocks) { const k = b[2] - b[0] > b[3] - b[1] ? 0 : 1; if (b[k] > 0) b[k] += 0.85; else b[k + 2] -= 0.85; }
   return { stations: st, way, floor: () => 0, blocks, rounds, pools: [[0, 0, 0, 1]] };
 }
 

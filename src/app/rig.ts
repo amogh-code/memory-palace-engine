@@ -32,16 +32,8 @@ export class Rig {
   private want(at: V3): [number, number] { const d = norm(sub(at, this.eye)); return [Math.atan2(d[0], -d[2]), Math.asin(clamp(d[1], -0.99, 0.99))]; }
   private face(at: V3, now = false) { this.look = this.want(at); if (now) { this.yaw = this.look[0]; this.pitch = this.look[1]; } }
 
-  private near(x: number, z: number): number { const R = this.g.palace.route; let b = 0, v = 1e9; const r = this.g.ground.roomAt(x, z); R.forEach((p, i) => { const d = Math.hypot(p.p[0] - x, p.p[2] - z) + (p.room === r ? 0 : 6); if (d < v) { v = d; b = i; } }); return b; }
-  private clear(x0: number, z0: number, x1: number, z1: number): boolean { const n = Math.ceil(Math.hypot(x1 - x0, z1 - z0) / 0.2); for (let i = 1; i <= n; i++) if (!this.g.ground.ok(mix(x0, x1, i / n), mix(z0, z1, i / n))) return false; return true; }
-  private route(x: number, z: number): V3[] {
-    if (this.clear(this.x, this.z, x, z)) return [[x, 0, z]];
-    const R = this.g.palace.route, a = this.near(this.x, this.z), b = this.near(x, z), o: V3[] = []; for (let i = a; a < b ? i <= b : i >= b; i += a < b ? 1 : -1) o.push(R[i].p); o.push([x, 0, z]);
-    // Skip corners you can walk straight across.
-    let k = 0; while (k < o.length - 1 && k < 6 && this.clear(this.x, this.z, o[k + 1][0], o[k + 1][2])) k++; return o.slice(k);
-  }
   goto(x: number, z: number, spot: Spot | null, done?: () => void) {
-    this.spot = spot; this.done = done ?? null; const p = this.route(x, z); let L = 0, a: V3 = [this.x, 0, this.z]; for (const q of p) { L += Math.hypot(q[0] - a[0], q[2] - a[2]); a = q; }
+    this.spot = spot; this.done = done ?? null; const p = this.g.nav.find(this.x, this.z, x, z) ?? [[x, 0, z] as V3]; let L = 0, a: V3 = [this.x, 0, this.z]; for (const q of p) { L += Math.hypot(q[0] - a[0], q[2] - a[2]); a = q; }
     if (this.calm || L > 60) { this.cut(() => { this.land(x, z, spot ? this.centre(spot) : undefined); this.spot = null; this.done = null; done?.(); }); return; }
     this.path = [[this.x, 0, this.z], ...p]; this.s = 0; this.total = L;
   }

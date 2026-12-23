@@ -248,27 +248,34 @@ function fillBad(a: Float32Array, bad: Uint8Array, w: number, h: number) {
 }
 
 /** Edge-aware blur over the patch. Wide enough to hide ray noise, shy of real shadow edges. */
+/** Rooms lit through a small opening are noisy, sunny courts are not, so the strength is measured on each patch. */
 function denoise(a: Float32Array, w: number, h: number, rays: number) {
-  const tmp = new Float32Array(a.length), sig = 3.4 / Math.sqrt(rays) + 0.04;
-  for (const st of rays < 100 ? [1, 2, 4] : [1, 2]) {
+  const tmp = new Float32Array(a.length), n = w * h, lum = (q: number) => a[q] + a[q + 1] + a[q + 2], near: number[] = [], rough = new Float32Array(n);
+  // Pull specks towards the middle value of their neighbours.
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const k = (y * w + x) * 3; near.length = 0;
+    for (let j = Math.max(0, y - 1); j <= Math.min(h - 1, y + 1); j++) for (let i = Math.max(0, x - 1); i <= Math.min(w - 1, x + 1); i++) near.push(lum((j * w + i) * 3));
+    near.sort((p, q) => p - q); const m = near[near.length >> 1], L = lum(k), g = L > m * 1.35 ? (m * 1.35) / L : L < m * 0.74 ? (m * 0.74) / Math.max(L, 1e-6) : 1;
+    if (L < 1e-6 && m > 0) { tmp[k] = tmp[k + 1] = tmp[k + 2] = (m * 0.74) / 3; } else { tmp[k] = a[k] * g; tmp[k + 1] = a[k + 1] * g; tmp[k + 2] = a[k + 2] * g; }
+    rough[y * w + x] = Math.abs(L - near.reduce((p, q) => p + q, 0) / near.length) / (m + 1e-5);
+  }
+  a.set(tmp); rough.sort();
+  let sig = Math.max(3.4 / Math.sqrt(rays) + 0.04, Math.min(0.9, rough[n >> 1] * 3.2));
+  for (const st of [1, 2, 4]) {
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-      const k = (y * w + x) * 3, L = a[k] + a[k + 1] + a[k + 2];
+      const k = (y * w + x) * 3, L = lum(k);
       let r = 0, g = 0, b = 0, W = 0;
       for (let j = -2; j <= 2; j++) {
-        const Y = y + j * st;
-        if (Y < 0 || Y >= h) continue;
+        const Y = y + j * st; if (Y < 0 || Y >= h) continue;
         for (let i = -2; i <= 2; i++) {
-          const X = x + i * st;
-          if (X < 0 || X >= w) continue;
-          const q = (Y * w + X) * 3, M = a[q] + a[q + 1] + a[q + 2];
-          const d = Math.abs(M - L) / ((M + L) * 0.5 * sig + 1e-4);
-          const f = G[i + 2] * G[j + 2] * Math.exp(-d * d * 0.5);
+          const X = x + i * st; if (X < 0 || X >= w) continue;
+          const q = (Y * w + X) * 3, M = lum(q), d = Math.abs(M - L) / ((M + L) * 0.5 * sig + 1e-4), f = G[i + 2] * G[j + 2] * Math.exp(-d * d * 0.5);
           r += a[q] * f; g += a[q + 1] * f; b += a[q + 2] * f; W += f;
         }
       }
       tmp[k] = r / W; tmp[k + 1] = g / W; tmp[k + 2] = b / W;
     }
-    a.set(tmp);
+    a.set(tmp); sig *= 0.75;
   }
 }
 const G = [0.0625, 0.25, 0.375, 0.25, 0.0625];

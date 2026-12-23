@@ -19,13 +19,13 @@ export function findTerms(sents: Sent[], heading: string, docCount: Map<string, 
     const k = s.toks, n = k.length;
     for (let i = 0; i < n; i++) {
       if (!/^(?:NOUN|PROPN|ADJ|VERB)$/.test(k[i].t) || DET.test(k[i].w)) continue;
-      if (k[i].t === 'VERB' && !/(?:ed|ing|en)$/.test(k[i].w)) continue;
+      if (k[i].t === 'VERB' && !/(?:ed|en)$/.test(k[i].w)) continue;
       for (let j = i; j < Math.min(n, i + 4); j++) {
         const t = k[j].t;
         if (j > i && k[j].a - k[j - 1].b > 1) break;
         const ok = t === 'NOUN' || t === 'PROPN' || t === 'ADJ' || (t === 'VERB' && /(?:ed|ing)$/.test(k[j].w)) || (t === 'ADP' && k[j].w === 'of' && j > i && j < i + 3);
         if (!ok || (j > i && DET.test(k[j].w))) break;
-        if (t !== 'NOUN' && t !== 'PROPN') continue;
+        if ((t !== 'NOUN' && t !== 'PROPN') || k[j].w.length < 2) continue;
         const text = s.text.slice(k[i].a, k[j].b); if (text.length < 3 || text.length > 38 || /[^\p{L}\p{N}\s\-–’'₀-₉]/u.test(text)) continue;
         const key = k.slice(i, j + 1).map(q => norm(q.w)).join(' '); if (STOP.has(key) || STOP.has(norm(k[j].w)) && j === i) continue;
         let e = T.get(key); if (!e) T.set(key, (e = { key, label: text, score: 0, at: [], f: [] }));

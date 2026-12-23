@@ -1,7 +1,7 @@
 /** Splits text into sentences and words, and tags each word's part of speech with a small averaged perceptron. */
 export interface Tok { w: string; t: string; /** Offsets into the sentence. */ a: number; b: number }
 
-const ABBR = /(?:^|[\s(])(?:Mr|Mrs|Ms|Dr|Prof|St|Jr|Sr|vs|etc|e\.g|i\.e|cf|al|Fig|Figs|No|Vol|pp|ca|c|approx|U\.S|U\.K|B\.C|A\.D|Inc|Ltd|Co|Gen|Col|Gov|Rev|[A-Z])\.$/;
+const ABBR = /(?:^|[\s(])(?:Mr|Mrs|Mt|Ms|Dr|Prof|St|Jr|Sr|vs|etc|e\.g|i\.e|cf|al|Fig|Figs|No|Vol|pp|ca|c|approx|U\.S|U\.K|B\.C|A\.D|Inc|Ltd|Co|Gen|Col|Gov|Rev|[A-Z])\.$/;
 export function sentences(p: string): string[] {
   const out: string[] = []; let from = 0;
   const re = /[.!?]["'”’)\]\uE001]*(?=\s+\uE000?["'“‘(\[]?\uE000?[A-Z0-9“])|\n+/g;
