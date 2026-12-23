@@ -1,6 +1,7 @@
 {
   "title": "Memory Palace Engine",
   "words": "Walkable textbooks",
+  "play": "play.html",
   "what": [
     "Drop in a textbook chapter and it becomes a palace on a lake that you can walk through.",
     "Every key idea is a statue, and the shape of each room is the shape of the idea: steps become a stepwell, a cycle becomes a round hall, dates become a long gallery.",
@@ -15,7 +16,7 @@
   ],
   "use": [
     "Open the link and drag the doors. Three chapters are ready: volcanoes, the heart, and the French Revolution.",
-    "Press the pink arrow to walk from statue to statue, or tap anywhere to go there.",
+    "On a phone, swipe the card or tap the floor to walk. On a laptop, press Enter, or use the wheel and the number keys.",
     "Bring your own chapter as a PDF, EPUB, Word file, web page or pasted text. It stays on your device."
   ],
   "built": [

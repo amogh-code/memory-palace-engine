@@ -1,0 +1,21 @@
+/** Tries the ways of moving that belong to each device: node tools/hands.mjs */
+import { chromium } from 'playwright-core';
+const base = process.env.BASE ?? 'http://localhost:5199/play.html', b = await chromium.launch({ executablePath: process.env.CHROME ?? '/usr/bin/google-chrome', args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const quick = p => p.evaluate(() => { setInterval(() => { const R = palace.R, f = R.frame, c = R.captureRoom; R.frame = R.captureRoom = () => {}; for (let i = 0; i < 6; i++) palace.frame(0.04); R.frame = f; R.captureRoom = c; }, 20); });
+const open = async o => { const p = await b.newPage(o); p.on('pageerror', e => console.log('ERROR', e.message)); await p.goto(`${base}?debug&q=low#in`); await p.waitForFunction('window.palace && palace.at === "walk"', null, { timeout: 60000 }); await quick(p); return [p, i => p.waitForFunction(`palace.cur === ${i} && !palace.rig.moving && document.querySelector('#say').classList.contains('on')`, null, { timeout: 30000 })]; };
+const ok = (n, v) => console.log(v ? 'ok ' : 'NO ', n), where = p => p.evaluate('[palace.rig.x, palace.rig.z]'), far = (a, c) => Math.hypot(a[0] - c[0], a[1] - c[1]);
+{ // laptop: hands never leave the keyboard, then the wheel
+  const [p, at] = await open({ viewport: { width: 1280, height: 720 } }); await at(0); await p.keyboard.press('Enter'); await at(1); ok('Enter goes on', true); await p.keyboard.press('Backspace'); await at(0); ok('Backspace goes back', true);
+  let a = await where(p); await p.keyboard.down('a'); await p.waitForTimeout(2000); await p.keyboard.up('a'); ok('A steps aside', far(a, await where(p)) > 0.2); await p.waitForTimeout(400); a = await where(p); await p.mouse.move(640, 300); await p.mouse.wheel(0, -200); await p.waitForTimeout(600); ok('wheel walks', far(a, await where(p)) > 0.1);
+  await p.keyboard.press('m'); ok('M turns sound on', (await p.getAttribute('#hush', 'aria-pressed')) === 'true'); await p.keyboard.press('m'); await p.keyboard.press('?'); ok('? opens help', await p.isVisible('#about')); await p.keyboard.press('Escape'); await p.keyboard.press('n'); await p.waitForFunction('palace.stage.night && document.querySelectorAll("#tags button").length === 4', null, { timeout: 30000 }); ok('N brings the night', true);
+  const t = await p.evaluate('palace.stage.spots[palace.cur].fact.term'), i = (await p.locator('#tags button').allTextContents()).indexOf(t); await p.waitForTimeout(1200); await p.keyboard.press(String(i + 1)); await p.waitForFunction('palace.stage.spots[0].got === true'); ok('number key names it', true); await p.close();
+}
+{ // phone: thumb only
+  const [p, at] = await open({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }); await at(0); const c = await p.context().newCDPSession(p);
+  const swipe = async (q, dx, dy) => { const r = await p.locator(q).boundingBox(), x = r.x + r.width / 2, y = r.y + Math.min(r.height / 2, 26), T = (type, i) => c.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: x + dx * i, y: y + dy * i }] }); await T('touchStart', 0); for (let i = 1; i <= 8; i++) { await T('touchMove', i / 8); await p.waitForTimeout(16); } await T('touchEnd', 1); };
+  await swipe('#say', -150, 0); await at(1); ok('swipe left goes on', true); await swipe('#say', 150, 0); await at(0); ok('swipe right goes back', true); await swipe('#say', 150, 0); await p.waitForTimeout(500); ok('at the first statue the card springs home', (await p.evaluate('palace.cur')) === 0);
+  await swipe('#c', 120, 0); await p.waitForTimeout(500); ok('the first hint goes once you have looked', !(await p.evaluate('document.querySelector("#hand").classList.contains("on")')));
+  await swipe('#sky', 0, 110); await p.waitForFunction('palace.stage.night', null, { timeout: 30000 }); ok('thumb pulls the sun down', true); await p.waitForFunction('document.querySelectorAll("#tags button").length === 4', null, { timeout: 30000 }); await p.waitForTimeout(1200);
+  const s = await p.evaluate('[...document.querySelectorAll("#tags button,#tools button")].map(b => b.getBoundingClientRect()).map(r => Math.min(r.width, r.height))'); ok('nothing smaller than 44 px: ' + Math.min(...s).toFixed(0), Math.min(...s) >= 44); await p.close();
+}
+await b.close();

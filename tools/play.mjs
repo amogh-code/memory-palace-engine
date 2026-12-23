@@ -1,6 +1,6 @@
 /** Plays a whole visit with real clicks and drags, the way a person would: node tools/play.mjs [chapter] [WxH] */
 import { chromium } from 'playwright-core';
-const ch = process.argv[2] ?? 'heart', [w, h] = (process.argv[3] ?? '640x400').split('x').map(Number), phone = w < 600, base = process.env.BASE ?? 'http://localhost:5199/';
+const ch = process.argv[2] ?? 'heart', [w, h] = (process.argv[3] ?? '640x400').split('x').map(Number), phone = w < 600, base = process.env.BASE ?? 'http://localhost:5199/play.html';
 const b = await chromium.launch({ executablePath: process.env.CHROME ?? '/usr/bin/google-chrome', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox'] }), p = await b.newPage({ viewport: { width: w, height: h }, hasTouch: phone, isMobile: phone, reducedMotion: process.env.CALM ? 'reduce' : 'no-preference' });
 const bad = []; p.on('pageerror', e => bad.push(e.stack.slice(0, 500))); p.on('console', m => { if (m.type() === 'error' && !/ERR_TUNNEL|Failed to load resource/.test(m.text())) bad.push(m.text().slice(0, 300)); });
 await p.goto(`${base}?debug&q=low${process.env.QS ?? ''}`); const at = s => p.waitForFunction(s, null, { timeout: 30000 }); await at('window.palace && palace.at === "out"');

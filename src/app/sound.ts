@@ -1,8 +1,9 @@
 /** Everything you hear is made here, from noise and sine waves. */
 export class Sound {
-  private c: AudioContext | null = null; private out!: GainNode; private air!: GainNode; private bugs!: GainNode; private noise!: AudioBuffer; private room!: ConvolverNode; on = true; private bird = 0; private night = false;
+  private c: AudioContext | null = null; private out!: GainNode; private air!: GainNode; private bugs!: GainNode; private noise!: AudioBuffer; private room!: ConvolverNode; on = false; private bird = 0; private night = false;
+  /** Silent until someone asks for sound. */
   start() {
-    if (this.c) { void this.c.resume(); return; }
+    if (!this.on) return; if (this.c) { void this.c.resume(); return; }
     try {
       const c = (this.c = new AudioContext()), n = c.sampleRate * 2; this.out = c.createGain(); this.out.gain.value = this.on ? 0.8 : 0; this.out.connect(c.destination);
       this.noise = c.createBuffer(1, n, c.sampleRate); const d = this.noise.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
@@ -13,7 +14,7 @@ export class Sound {
       const cr = c.createOscillator(), am = c.createGain(), sq = c.createOscillator(), sg = c.createGain(); cr.frequency.value = 4300; sq.type = 'square'; sq.frequency.value = 17; sg.gain.value = 0.5; am.gain.value = 0.5; sq.connect(sg).connect(am.gain); this.bugs = c.createGain(); this.bugs.gain.value = 0; cr.connect(am).connect(this.bugs).connect(this.out); cr.start(); sq.start();
     } catch { this.c = null; }
   }
-  toggle(): boolean { this.on = !this.on; if (this.c) this.out.gain.setTargetAtTime(this.on ? 0.8 : 0, this.c.currentTime, 0.05); return this.on; }
+  toggle(): boolean { this.on = !this.on; this.start(); if (this.c && this.on) this.setNight(this.night); if (this.c) this.out.gain.setTargetAtTime(this.on ? 0.8 : 0, this.c.currentTime, 0.05); return this.on; }
   setNight(n: boolean) { this.night = n; if (this.c) this.bugs.gain.setTargetAtTime(n ? 0.0045 : 0, this.c.currentTime, 1.2); }
   private tone(f: number, a: number, len: number, type: OscillatorType = 'sine', wet = true, when = 0, to?: number) { const c = this.c; if (!c) return; const o = c.createOscillator(), g = c.createGain(), t = c.currentTime + when; o.type = type; o.frequency.setValueAtTime(f, t); if (to) o.frequency.exponentialRampToValueAtTime(to, t + len); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(a, t + 0.006); g.gain.exponentialRampToValueAtTime(1e-4, t + len); o.connect(g); g.connect(this.out); if (wet) g.connect(this.room); o.start(t); o.stop(t + len + 0.05); }
   private hiss(f: number, q: number, a: number, len: number, to = f, wet = true, attack = 0.004) { const c = this.c; if (!c) return; const s = c.createBufferSource(), b = c.createBiquadFilter(), g = c.createGain(), t = c.currentTime; s.buffer = this.noise; b.type = 'bandpass'; b.frequency.setValueAtTime(f, t); b.frequency.exponentialRampToValueAtTime(to, t + len); b.Q.value = q; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(a, t + attack); g.gain.exponentialRampToValueAtTime(1e-4, t + len); s.connect(b).connect(g); g.connect(this.out); if (wet) g.connect(this.room); s.start(t, Math.random()); s.stop(t + len + 0.05); }

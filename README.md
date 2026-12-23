@@ -1,6 +1,6 @@
 # Memory Palace Engine
 
-**[Push the doors open](https://amogh-code.github.io/memory-palace-engine/)**
+**[Start here](https://amogh-code.github.io/memory-palace-engine/)**. [How it works, what was checked and what was not](https://amogh-code.github.io/memory-palace-engine/how.html)
 
 ![A palace on a lake, seen from the foot of its front steps](pictures/doors.jpg)
 
@@ -13,7 +13,7 @@ It runs in your browser. There is no language model, no server and no account. Y
 ## Try it
 
 1. Drag or tap the doors.
-2. Press the pink arrow, tap a statue, or tap the floor to walk. Drag to look. Arrow keys work too.
+2. Phone: swipe the card, tap a statue or tap the floor. Laptop: Enter for the next statue, W A S D or the wheel to walk, 1 to 4 to pick a name tag. Drag to look. Sound is off until you turn it on.
 3. Pull the sun down when you are ready.
 4. "Your chapter" takes a PDF, EPUB, Word file, web page or pasted text. **Bold** words always become statues.
 

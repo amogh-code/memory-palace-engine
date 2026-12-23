@@ -54,8 +54,8 @@ body[data-night] #sky b { background: radial-gradient(circle at 68% 34%, #17204c
 #nudge { position: fixed; left: 50%; top: 34%; translate: -50% 0; font: 800 clamp(2.6rem, 8vw, 6rem)/.9 Eczar, serif; letter-spacing: -.03em; color: var(--lime); text-shadow: 0 2px 26px #1b2559b0, 0 0 3px #1b2559a0; text-align: center; pointer-events: none; opacity: 0; transition: opacity .6s; width: 92vw; } #nudge.on { opacity: 1; }
 #tools { position: fixed; left: 16px; top: 16px; display: flex; gap: 8px; }
 #tools button { width: 46px; height: 46px; border-radius: 23px 23px 6px 6px; background: var(--paper); display: grid; place-items: center; box-shadow: 0 3px 12px #0d143a40; } #tools svg { width: 24px; } #hush[aria-pressed=false] .on { opacity: 0; }
-body:is([data-at=out], [data-at=load]) :is(#map, #sky, #step, #home), body[data-at=end] :is(#map, #sky, #step) { display: none; }
-body:is([data-at=out], [data-at=load]) #tools { left: auto; right: var(--pad); }
+body:is([data-at=out], [data-at=load]) :is(#map, #sky, #step), body[data-at=end] :is(#map, #sky, #step) { display: none; }
+body:is([data-at=out]) #tools { left: auto; right: var(--pad); }
 body[data-night] #step { display: none; }
 
 /* The end */
@@ -86,3 +86,26 @@ details { border-top: 2px solid #1b255926; padding: 12px 0; } summary { font: 70
 }
 @media (max-height: 520px) { h1 { font-size: 17vh; } #sky { height: 116px; top: 14px; right: calc(var(--pad) + 110px); } #map { width: 92px; } #say { bottom: 12px; width: min(560px, calc(100vw - 420px)); } #tags { bottom: calc(var(--sayh) + 18px); } #shelf { zoom: .7; bottom: 12px; left: auto; right: var(--pad); } #end { bottom: 12px; max-height: 94dvh; } }
 @media (prefers-reduced-motion: reduce) { * { transition-duration: .01s !important; animation-duration: .01s !important; animation-delay: 0s !important; } }
+
+/* Waiting, and when things go wrong */
+#wait { position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; gap: 14px; text-align: center; color: var(--lime); padding: 24px 24px 90px; transition: opacity .5s; } body:not([data-at=load]) #wait { opacity: 0; visibility: hidden; }
+#wait > :is(svg, p) { animation: late .5s .7s both; } @keyframes late { from { opacity: 0; } }
+#wait svg { width: 108px; } #wait path { stroke-width: 5; stroke-dasharray: 1; stroke-dashoffset: calc(1 - var(--f, .06)); transition: stroke-dashoffset .5s; } #wait .flame { transform-origin: 60px 118px; animation: flicker 1.1s infinite alternate ease-in-out; } #wait .flame path { fill: var(--lamp); stroke: none; } @keyframes flicker { from { transform: scale(.86, .9) rotate(-3deg); } to { transform: scale(1, 1.06) rotate(3deg); } }
+#wait p { font: 700 1.5rem/1.15 Eczar, serif; max-width: 17em; text-shadow: 0 1px 14px #1b255999; } #wait.bad .flame { display: none; } #wait.bad :is(svg, p) { animation: none; } body[data-at=load] #title { opacity: 0; visibility: hidden; }
+
+/* First steps */
+#hand { position: fixed; left: 50%; top: 24%; translate: -50% 0; display: grid; justify-items: center; gap: 4px; color: var(--lime); font: 700 1.5rem/1.1 Eczar, serif; text-shadow: 0 1px 16px #1b2559, 0 0 3px #1b2559; opacity: 0; transition: opacity .5s; pointer-events: none; } #hand.on { opacity: 1; } #hand svg { width: 132px; stroke-width: 3; filter: drop-shadow(0 1px 6px #1b2559); } #hand .finger { animation: sweep 2.2s infinite ease-in-out; } @keyframes sweep { 0%, 100% { transform: translateX(-26px); } 50% { transform: translateX(26px); } } body:not([data-at=walk]) #hand, body[data-night] #hand { display: none; }
+kbd { font: 700 .95rem/1 'Anek Latin', sans-serif; padding: 4px 8px 2px; border: 2px solid currentColor; border-bottom-width: 4px; border-radius: 6px; display: inline-block; }
+#step kbd { position: absolute; right: 0; bottom: calc(100% + 10px); width: 76px; text-align: center; background: var(--paper); border-color: var(--soft); opacity: 0; transition: opacity .4s; } body:not(.mouse) #step kbd { display: none; } body.new #step kbd { opacity: 1; }
+#hush .off { display: none; } #hush[aria-pressed=false] .off { display: inline; } #say { touch-action: pan-y; cursor: grab; user-select: none; }
+body.mouse #tags button { padding-left: 42px; } body.mouse #tags button::before { content: attr(data-key); left: 14px; top: calc(50% - 11px); width: 20px; height: 20px; color: var(--lamp); font: 700 .85rem/21px 'Anek Latin', sans-serif; text-align: center; } body.mouse #tags button { transition: background .15s; } body.mouse #tags button:hover { background: #ffdb82; }
+.main:disabled { opacity: .35; cursor: default; } dialog.busy .msg::before { content: ''; display: inline-block; width: 14px; height: 14px; margin-right: 8px; border-radius: 50%; border: 3px solid var(--rani); border-right-color: transparent; animation: spin .8s linear infinite; } @keyframes spin { to { rotate: 1turn; } }
+#lastown { display: block; min-height: 48px; font-weight: 650; text-decoration: underline; text-underline-offset: .2em; padding: 0; text-align: left; }
+.ways { display: grid; gap: 12px; margin-bottom: 26px; } .ways div { display: grid; grid-template-columns: 11.5em 1fr; gap: 14px; align-items: center; } .ways dt { font-weight: 750; } .ways dd { margin: 0; } body.mouse .ways.touch, body:not(.mouse) .ways.keys { display: none; } body:not(.mouse) .ways div { grid-template-columns: 7.5em 1fr; }
+dialog h3 { font: 700 1.35rem/1 Eczar, serif; margin-bottom: 14px; } .more { display: inline-block; padding: 13px 0; font-weight: 700; color: #b3155a; }
+@media (max-width: 900px) { #tools button { width: 48px; height: 48px; } #sky { top: 40dvh; } body[data-night] #sky { top: calc(92px + 34px); } #hand { top: 20%; } }
+@media (max-width: 900px) { #title { top: calc(80px + env(safe-area-inset-top)); } }
+#hand span { white-space: nowrap; } #hand.on { transition-delay: 2.6s; }
+dialog :focus-visible { outline-color: var(--rani); }
+#wait { color: var(--ink); } #wait p { text-shadow: none; } #wait.bad svg { display: none; }
+#wait .ghost { stroke-dasharray: none; stroke-dashoffset: 0; opacity: .18; }

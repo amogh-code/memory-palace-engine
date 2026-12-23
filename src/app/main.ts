@@ -8,18 +8,23 @@ import { openFile, openText } from './ingest';
 import { PlanMap } from './map';
 import { blank, tagsFor } from './quiz';
 import { Rig } from './rig';
-import { DEMOS, demo, getReader, icon, loadOwn, saveOwn, SHAPES, type Own } from './shelf';
+import { DEMOS, demo, getReader, loadOwn, saveOwn, type Own } from './shelf';
+import { icon, SHAPES } from './shapes';
 import { Sound } from './sound';
 import { Stage, type Spot } from './stage';
 
 declare global { interface Window { Amogh?: { tuck(on?: boolean): void } } }
 const $ = <T extends HTMLElement = HTMLElement>(q: string) => document.querySelector(q) as T, body = document.body, Q = new URLSearchParams(location.search);
-const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, cores = navigator.hardwareConcurrency || 4, phone = matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 700;
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, cores = navigator.hardwareConcurrency || 4, phone = matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 700, mouse = matchMedia('(hover: hover) and (pointer: fine)').matches;
+const kept = (k: string, v?: string) => { try { if (v === undefined) return localStorage.getItem('memory-palace-' + k); localStorage.setItem('memory-palace-' + k, v); } catch { /* a private window */ } return null; };
 const el = { c: $<HTMLCanvasElement>('#c'), title: $('#title h1'), shelf: $('#shelf'), room: $('#room'), say: $('#say'), sayH: $('#say h2'), sayP: $('#say p'), tags: $('#tags'), step: $('#step'), next: $<HTMLButtonElement>('#next'), back: $<HTMLButtonElement>('#back'), sky: $('#sky'), sun: $('#sky b'), nudge: $('#nudge'), end: $('#end'), bring: $<HTMLDialogElement>('#bring'), about: $<HTMLDialogElement>('#about') };
 
 const q = Q.get('q') as 'low' | 'medium' | 'high' | null;
+/** Says what went wrong, and offers a way on. */
+function trouble(text: string, again: (() => void) | null) { const w = $('#wait'), b = $<HTMLButtonElement>('#again'); w.classList.add('bad'); $('#wait p').textContent = text; b.hidden = false; b.textContent = again ? 'Try again' : 'See the pictures'; b.onclick = () => { if (again) { w.classList.remove('bad'); b.hidden = true; again(); } else location.href = 'how.html'; }; }
+const built = (f: number) => $('#wait').style.setProperty('--f', String(f));
 let R: Renderer;
-try { R = new Renderer(el.c, QUALITY[q ?? (phone || cores < 6 ? 'medium' : 'high')]); } catch (e) { el.title.textContent = 'This palace needs a newer browser.'; throw e; }
+try { R = new Renderer(el.c, QUALITY[q ?? (phone || cores < 6 ? 'medium' : 'high')]); } catch (e) { trouble('This palace needs a newer browser, or graphics turned on.', null); throw e; }
 const stage = new Stage(R, new Carver(clamp(cores - 1, 1, 4), phone ? 64 : 84)), rig = new Rig(stage, calm), snd = new Sound();
 const map = new PlanMap($('#map'), r => { const s = stage.spots.find(k => k.room === r && (!stage.night || k.got === null)) ?? stage.spots.find(k => k.room === r); if (s && busy === false) visit(s); });
 let at: 'load' | 'out' | 'walk' | 'end' = 'load', cur = -1, busy = false, ready = false, shown = -2, dusk = 0, duskGo = 0, seed = 0, auto = 0, only: Spot[] | null = null, furnished: Promise<void> = Promise.resolve(), visitNo = 0;
@@ -27,30 +32,31 @@ const setAt = (a: typeof at) => { at = a; body.dataset.at = a; window.Amogh?.tuc
 const door = { a: 0, v: 0, goal: 0, hold: false };
 
 // ---------- choosing a chapter ----------
-let own: Own | null = loadOwn(), picked = '';
+let own: Own | null = loadOwn(), picked = '', skip = location.hash === '#in';
 function shelf() {
   el.shelf.innerHTML = DEMOS.map(d => `<button data-id="${d.id}" style="--c:${d.c}">${icon(d.icon)}<span>${d.name}</span></button>`).join('') + `<button class="yours" data-id="own">${icon('<path d="M30 14v32M14 30h32"/>')}<span>Your chapter</span></button>`;
   el.shelf.querySelectorAll('button').forEach(b => { b.setAttribute('aria-pressed', String(b.dataset.id === picked)); b.onclick = () => { snd.start(); snd.touch(3); if (b.dataset.id === 'own') openBring(); else if (b.dataset.id !== picked) void open(b.dataset.id!); }; });
 }
 async function open(id: string) {
-  const no = ++visitNo; picked = id; shelf();
+  const no = ++visitNo; picked = id; shelf(); built(0.08);
   try {
-    if (id === 'own' && own) { const rd = await getReader(), c = rd.read(own.blocks, { title: own.title, from: own.from, rooms: 8 }); if (no === visitNo) raise(c, null); return; }
-    const d = await demo(id); if (no === visitNo) raise(d.chapter, d.light ? await loadLight(d.light) : null);
-  } catch (e) { if (no !== visitNo) return; if (id === 'own') { own = null; saveOwn(null); void open(DEMOS[0].id); } else el.title.textContent = (e as Error).message; }
+    if (id === 'own' && own) { const rd = await getReader(), c = rd.read(own.blocks, { title: own.title, from: own.from, rooms: 8 }); if (no === visitNo) { kept('last', id); raise(c, null); } return; }
+    const d = await demo(id, f => { if (no === visitNo) built(0.1 + f * 0.7); }), light = d.light ? await loadLight(d.light) : null; built(0.95); if (no === visitNo) { kept('last', id); raise(d.chapter, light); }
+  } catch (e) { if (no !== visitNo) return; if (id === 'own') { own = null; saveOwn(null); void open(DEMOS[0].id); } else { if (ready) setAt('load'); trouble(navigator.onLine === false ? 'You are offline, so this palace could not arrive.' : 'That palace did not arrive.', () => void open(id)); } }
 }
 function raise(c: Chapter, light: Awaited<ReturnType<typeof loadLight>> | null) {
   stage.sink(); stage.build(c); night(false); cur = -1; only = null; seed++; busy = false; shown = -2; door.a = door.v = door.goal = 0; el.end.hidden = true; hush();
   rig.outside(); map.draw(stage); furnished = stage.furnish(); if (light) stage.useLight(light); else void stage.light(clamp(cores - 1, 1, 8), () => {});
-  R.resetExposure(); ready = true; requestAnimationFrame(() => setAt('out'));
+  R.resetExposure(); ready = true; built(1); kept('seen', '1');
+  requestAnimationFrame(() => { if (skip) { skip = false; setAt('walk'); start(stage.spots[0]); } else setAt('out'); });
 }
 
 // ---------- your own chapter ----------
 const bring = { msg: $('#bring .msg'), text: $<HTMLTextAreaElement>('#bring textarea'), wings: $('#bring .wings'), go: $<HTMLButtonElement>('#raise'), file: $<HTMLInputElement>('#drop input'), drop: $('#drop') };
 let draft: Own | null = null;
-function openBring() { bring.msg.textContent = ''; bring.wings.innerHTML = ''; draft = null; el.bring.showModal(); void getReader().catch(() => {}); }
+function openBring() { bring.msg.textContent = ''; bring.go.disabled = bring.text.value.trim().length < 80; const l = $<HTMLButtonElement>('#lastown'); l.hidden = !own; l.textContent = own ? `Reopen ${own.title || 'your last chapter'}` : ''; l.onclick = () => { el.bring.close(); setAt('load'); void open('own'); }; bring.wings.innerHTML = ''; draft = null; el.bring.showModal(); void getReader().catch(() => {}); }
 async function consider(get: () => Promise<Own['blocks']> | Own['blocks'], title?: string) {
-  bring.msg.textContent = 'Reading…'; bring.wings.innerHTML = ''; draft = null;
+  bring.msg.textContent = 'Reading…'; el.bring.classList.add('busy'); bring.wings.innerHTML = ''; draft = null;
   try {
     const blocks = await get(), rd = await getReader(), all = rd.read(blocks, { title, rooms: 1e4 }), n = all.rooms.length;
     if (!n || all.rooms.reduce((a, r) => a + r.facts.length, 0) < 3) throw new Error('There is not enough here to build with. Try a few paragraphs of a textbook.');
@@ -59,11 +65,11 @@ async function consider(get: () => Promise<Own['blocks']> | Own['blocks'], title
       for (let i = 0; i < n; i += 8) { const b = document.createElement('button'); b.type = 'button'; b.textContent = all.rooms[i].title; b.setAttribute('aria-pressed', String(i === 0)); b.onclick = () => { draft!.from = i; bring.wings.querySelectorAll('button').forEach(k => k.setAttribute('aria-pressed', String(k === b))); }; bring.wings.append(b); if (i > 180) break; }
     } else if (bring.file.files?.length) build();
   } catch (e) { bring.msg.textContent = (e as Error).message || 'That file could not be read.'; }
-  bring.file.value = '';
+  bring.file.value = ''; el.bring.classList.remove('busy'); bring.go.disabled = !draft && bring.text.value.trim().length < 80;
 }
 function build() { if (!draft) return; own = draft; saveOwn(own); el.bring.close(); picked = ''; setAt('load'); void open('own'); }
 bring.go.onclick = async () => { if (!draft) { const t = bring.text.value; if (t.trim().length < 80) { bring.msg.textContent = 'Paste at least a few sentences, or choose a file.'; return; } await consider(() => openText(t)); if (draft && !bring.wings.childElementCount) build(); } else build(); };
-bring.text.oninput = () => { draft = null; bring.wings.innerHTML = ''; bring.msg.textContent = ''; };
+bring.text.oninput = () => { bring.go.disabled = bring.text.value.trim().length < 80; draft = null; bring.wings.innerHTML = ''; bring.msg.textContent = ''; };
 bring.file.onchange = () => { const f = bring.file.files?.[0]; if (f) void consider(() => openFile(f)); };
 window.addEventListener('dragover', e => { e.preventDefault(); if (!el.bring.open && at !== 'load') openBring(); bring.drop.classList.add('over'); }); window.addEventListener('dragleave', () => bring.drop.classList.remove('over'));
 window.addEventListener('drop', e => { e.preventDefault(); bring.drop.classList.remove('over'); const f = e.dataTransfer?.files[0]; if (f) void consider(() => openFile(f)).then(() => { if (draft && !bring.wings.childElementCount) build(); }); });
@@ -83,10 +89,14 @@ function visit(s: Spot) {
   hush(); cur = s.n; steps(); snd.start();
   rig.go(s, () => { if (stage.night) { if (s.got === null) ask(s); else { say(s); steps(true); } } else arrive(s); });
 }
-function arrive(s: Spot) { s.learned = true; say(s); stage.touch(s, 0.7); snd.touch(s.n); if (stage.spots.every(k => k.learned)) sunset(); }
+/** The first time only: how to look and how to go on, in this device's own words. */
+let taught = !!kept('taught');
+function teach() { if (taught) return; const h = $('#hand'); h.classList.add('on'); body.classList.add('new'); }
+function learnt() { if (taught) return; taught = true; kept('taught', '1'); $('#hand').classList.remove('on'); setTimeout(() => body.classList.remove('new'), 6000); }
+function arrive(s: Spot) { s.learned = true; say(s); if (s.n < 3) teach(); stage.touch(s, 0.7); snd.touch(s.n); if (stage.spots.every(k => k.learned)) sunset(); }
 function sunset() { el.sky.classList.add('call'); if (cur === stage.spots.length - 1) { clearTimeout(auto); auto = window.setTimeout(() => { hush(); el.nudge.textContent = 'Pull the sun down.'; el.nudge.classList.add('on'); el.sky.classList.add('call'); }, 4200); } }
 function steps(on = !stage.night) { const i = cur, n = stage.spots.length; el.step.style.display = on ? 'flex' : ''; el.back.disabled = i <= 0 || stage.night; el.next.disabled = !stage.night && i >= n - 1; }
-el.next.onclick = () => { if (stage.night) onward(); else if (cur < stage.spots.length - 1) visit(stage.spots[cur + 1]); };
+el.next.onclick = () => { if (cur > 0) learnt(); if (stage.night) onward(); else if (cur < stage.spots.length - 1) visit(stage.spots[cur + 1]); };
 el.back.onclick = () => { if (cur > 0) visit(stage.spots[cur - 1]); };
 
 // ---------- the sun ----------
@@ -110,7 +120,7 @@ function ask(s: Spot) {
   say(s, true); steps(false); let first = true;
   const all = tagsFor(s, stage.spots, seed); clearTags();
   all.forEach((t, i) => {
-    const b = document.createElement('button'); b.textContent = t; el.tags.append(b); const tilt = (i % 2 ? 1 : -1) * (1.5 + i);
+    const b = document.createElement('button'); b.textContent = t; b.dataset.key = String(i + 1); el.tags.append(b); const tilt = (i % 2 ? 1 : -1) * (1.5 + i);
     if (!calm) b.animate([{ transform: `translateY(-70vh) rotate(${tilt * 7}deg)` }, { transform: `translateY(14px) rotate(${-tilt}deg)`, offset: 0.62, easing: 'ease-in-out' }, { transform: `translateY(-5px) rotate(${tilt * 0.6}deg)`, offset: 0.82, easing: 'ease-in-out' }, { transform: `rotate(${tilt * 0.4}deg)` }], { duration: 820, delay: i * 80, easing: 'cubic-bezier(.4,0,.9,.6)', fill: 'both' });
     b.onclick = () => {
       if (s.got !== null || b.disabled) return;
@@ -122,7 +132,7 @@ function ask(s: Spot) {
 function fly(b: HTMLElement, s: Spot) { const p = project(rig.g.spots[s.n].pos, s.size * 0.5), r = b.getBoundingClientRect(); b.animate([{ transform: 'none', opacity: 1 }, { transform: `translate(${p[0] - r.x - r.width / 2}px, ${p[1] - r.y - r.height / 2}px) scale(.3)`, opacity: 0 }], { duration: calm ? 1 : 420, easing: 'cubic-bezier(.5,-.3,.8,.6)', fill: 'forwards' }); }
 function clearTags() { el.tags.replaceChildren(); }
 function settle(s: Spot, right: boolean) {
-  s.got = right; stage.uncover(s, calm); snd.cloth(); if (right) { s.want = 1; snd.lamp(stage.spots.filter(k => k.want).length); }
+  s.got = right; stage.uncover(s, calm); snd.cloth(); if (right) { s.want = 1; if (phone) navigator.vibrate?.(18); snd.lamp(stage.spots.filter(k => k.want).length); }
   window.setTimeout(() => { if (cur !== s.n || !stage.night) return; clearTags(); say(s); stage.touch(s); steps(true); if (right) auto = window.setTimeout(onward, 2600); }, calm ? 50 : 480);
 }
 function onward() { clearTimeout(auto); const L = only ?? stage.spots, s = L.find(k => k.n > cur && k.got === null) ?? L.find(k => k.got === null); if (s) { if (only && Math.abs(s.room - rig.room) > 1) { hush(); busy = true; rig.cut(() => start(s)); } else visit(s); } else finish(); }
@@ -131,7 +141,7 @@ function finish() {
   rig.cut(() => { rig.outside(true); stage.float(lit); for (const r of stage.palace.rooms) stage.stale(r.i); R.resetExposure(); setAt('end'); el.step.style.display = 'none'; $('#end strong').textContent = String(lit); $('#end .count span').textContent = lit === n ? 'lamps lit. Every single one.' : `of ${n} lamps lit.`; $('#relight').hidden = lit === n; el.end.hidden = false; busy = false; for (let i = 0; i < Math.min(lit, 12); i++) setTimeout(() => snd.lamp(i), 2200 + i * 160); });
 }
 $('#relight').onclick = () => { if (busy) return; busy = true; only = stage.spots.filter(s => !s.want); seed++; rig.cut(() => { stage.sink(); stage.coverAll(only!); el.end.hidden = true; setAt('walk'); start(only![0]); }); };
-$('#another').onclick = $('#home').onclick = () => { if (busy) return; busy = true; hush(); rig.cut(() => { stage.sink(); el.end.hidden = true; for (const s of stage.spots) { s.want = s.lit = 0; s.learned = false; stage.uncover(s, true); } night(false); door.a = door.v = door.goal = 0; rig.outside(); R.resetExposure(); cur = -1; busy = false; setAt('out'); }); };
+$('#another').onclick = $('#home').onclick = () => { if (at === 'out' || at === 'load') { location.href = './'; return; } if (busy) return; busy = true; hush(); rig.cut(() => { stage.sink(); el.end.hidden = true; for (const s of stage.spots) { s.want = s.lit = 0; s.learned = false; stage.uncover(s, true); } night(false); door.a = door.v = door.goal = 0; rig.outside(); R.resetExposure(); cur = -1; busy = false; setAt('out'); }); };
 
 // ---------- hands ----------
 function project(p: V3, up = 0): [number, number, number] { const m = R.matrices(rig.view(), innerWidth / innerHeight).vp, x = p[0], y = p[1] + up, z = p[2], w = m[3] * x + m[7] * y + m[11] * z + m[15]; return [((m[0] * x + m[4] * y + m[8] * z + m[12]) / w * 0.5 + 0.5) * innerWidth, (0.5 - (m[1] * x + m[5] * y + m[9] * z + m[13]) / w * 0.5) * innerHeight, w]; }
@@ -147,7 +157,7 @@ el.c.onpointerdown = e => { if (down) return; el.c.setPointerCapture(e.pointerId
 el.c.onpointermove = e => {
   rig.point((e.clientX / innerWidth) * 2 - 1, (e.clientY / innerHeight) * 2 - 1);
   if (!down || down.id !== e.pointerId) { if (at === 'walk' && e.pointerType === 'mouse') el.c.classList.toggle('hot', !!under(e.clientX, e.clientY)); return; }
-  const dx = e.clientX - down.x, dy = e.clientY - down.y; down.far += Math.hypot(dx, dy); if (at === 'walk') { down.x = e.clientX; down.y = e.clientY; if (down.far > 5) rig.drag(dx, dy); } else if (at === 'out') { door.goal = clamp(0.16 + Math.hypot(dx, dy) / 260, 0, 1.3); if (door.goal > 0.75) enter(); }
+  const dx = e.clientX - down.x, dy = e.clientY - down.y; down.far += Math.hypot(dx, dy); if (at === 'walk') { down.x = e.clientX; down.y = e.clientY; if (down.far > 5) rig.drag(dx, dy); if (down.far > 60) learnt(); } else if (at === 'out') { door.goal = clamp(0.16 + Math.hypot(dx, dy) / 260, 0, 1.3); if (door.goal > 0.75) enter(); }
 };
 el.c.onpointerup = el.c.onpointercancel = e => {
   if (!down || down.id !== e.pointerId) return; const d = down; down = null; rig.held = false; const tap = e.type === 'pointerup' && d.far < 9 && performance.now() - d.t < 600;
@@ -160,31 +170,42 @@ el.c.onpointerup = el.c.onpointercancel = e => {
 const KEYS: Record<string, string> = { ArrowUp: 'f', w: 'f', ArrowDown: 'b', s: 'b', a: 'l', d: 'r' };
 window.addEventListener('keydown', e => {
   if (e.target instanceof HTMLTextAreaElement || el.bring.open || el.about.open || e.metaKey || e.ctrlKey) return; const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+  if (k === 'm') { $('#hush').click(); return; } if (k === '?') { $('#how').click(); return; }
   if (at === 'out' && (k === 'Enter' || k === ' ') && !(e.target instanceof HTMLButtonElement)) { e.preventDefault(); snd.start(); enter(); return; } if (at !== 'walk' || busy) return;
-  if (KEYS[k]) { e.preventDefault(); rig.key(KEYS[k], true); } else if (k === 'ArrowLeft' || k === 'ArrowRight') { e.preventDefault(); rig.key(k, true); } else if (/^[1-4]$/.test(k)) (el.tags.children[+k - 1] as HTMLElement | undefined)?.click(); else if ((k === 'Enter' || k === ' ') && !(e.target instanceof HTMLButtonElement)) { e.preventDefault(); if (!el.next.disabled && el.step.style.display !== '') el.next.click(); }
+  if (KEYS[k]) { e.preventDefault(); rig.key(KEYS[k], true); } else if (k === 'ArrowLeft' || k === 'ArrowRight') { e.preventDefault(); rig.key(k, true); } else if (k === 'n') turn(!stage.night); else if (k === 'Backspace') { e.preventDefault(); if (!el.back.disabled) el.back.click(); } else if (/^[1-4]$/.test(k)) (el.tags.children[+k - 1] as HTMLElement | undefined)?.click(); else if ((k === 'Enter' || k === ' ') && !(e.target instanceof HTMLButtonElement)) { e.preventDefault(); if (!el.next.disabled && el.step.style.display !== '') el.next.click(); }
 });
 window.addEventListener('keyup', e => { const k = e.key.length === 1 ? e.key.toLowerCase() : e.key; rig.key(KEYS[k] ?? k, false); }); window.addEventListener('blur', () => { for (const k of ['f', 'b', 'l', 'r', 'ArrowLeft', 'ArrowRight']) rig.key(k, false); });
-$('#hush').onclick = e => { snd.start(); (e.currentTarget as HTMLElement).setAttribute('aria-pressed', String(snd.toggle())); };
+$('#hush').onclick = () => { const on = snd.toggle(); $('#hush').setAttribute('aria-pressed', String(on)); if (on) snd.touch(3); };
 $('#how').onclick = () => el.about.showModal(); for (const d of [el.bring, el.about]) d.addEventListener('click', e => { if (e.target === d) d.close(); });
 rig.onFoot = () => snd.foot();
+// Laptop: the wheel walks.
+let roll = 0; el.c.addEventListener('wheel', e => { e.preventDefault(); if (at === 'out' && e.deltaY > 0) { enter(); return; } if (at !== 'walk' || busy || rig.mode === 'fly') return; roll = clamp(roll + e.deltaY / 420, -0.55, 0.55); learnt(); }, { passive: false });
+// Phone: the caption is a card you can throw left for the next statue, or right for the last one.
+let card: { x: number; id: number } | null = null, cardX = 0, cardV = 0;
+el.say.onpointerdown = e => { if (busy) return; card = { x: e.clientX, id: e.pointerId }; el.say.setPointerCapture(e.pointerId); };
+el.say.onpointermove = e => { if (card?.id === e.pointerId) { const d = e.clientX - card.x, stuck = (d < 0 && el.next.disabled) || (d > 0 && el.back.disabled) || (stage.night && stage.spots[cur]?.got === null); cardX = stuck ? d * 0.18 : d; } };
+el.say.onpointerup = el.say.onpointercancel = e => { if (card?.id !== e.pointerId) return; card = null; if (cardX < -70) el.next.click(); else if (cardX > 70) el.back.click(); };
+el.c.addEventListener('webglcontextlost', e => { e.preventDefault(); ready = false; setAt('load'); trouble('The lights went out. Your device took its graphics back.', () => location.reload()); });
 
 // ---------- the folded-away page ----------
 $('.shapes').innerHTML = Object.values(SHAPES).map(([t, c, i]) => `<figure style="--c:${c}">${icon(i)}<figcaption>${t}</figcaption></figure>`).join('');
-const li = (t: string, u?: string) => `<li>${t}${u ? ` <a href="${u}" target="_blank" rel="noopener">Source</a>` : ''}</li>`;
-$('#proof').innerHTML = li('Memory palaces beat other ways of learning a list in a 2025 review of trials, with an effect of 0.88. Its authors rate that evidence as low to very low quality.', 'https://pmc.ncbi.nlm.nih.gov/articles/PMC12514325/') + li('A virtual building seen for five minutes worked as well as a familiar place.', 'https://www.psych.ualberta.ca/~cml/papers/LeggEtal2012.pdf') + li('Pictures that touch each other are remembered better. Making them bizarre adds nothing.', 'https://digitalcommons.mtu.edu/michigantech-p/5227') + li('Order is remembered better inside one room than across a doorway, so each section gets one room.', 'https://pmc.ncbi.nlm.nih.gov/articles/PMC4955252') + li('This engine itself has not been tested on learners.');
-$('#limits').innerHTML = li('English only.') + li('It finds about 4 in 10 of the terms a textbook marks as key. Counting words finds about 2 in 10.') + li('From the text alone it names the same room shape as the heading in about 4 of 10 sections. When unsure, it builds a plain hall.') + li('Some statues are a stretch. Abstract words are hard to carve.') + li('Scanned pages and equations are not read.');
 
 // ---------- every frame ----------
-let last = 0, k = 1, slow = 0, frames = 0; const size = () => R.resize(innerWidth, innerHeight, devicePixelRatio || 1, k); window.addEventListener('resize', () => { size(); if (rig.mode === 'out' && ready && !busy) rig.outside(at === 'end'); }); size();
+let last = 0, k = 1, slow = 1 / 60, frames = 0, top = 1, calmFor = 0; const size = () => R.resize(innerWidth, innerHeight, devicePixelRatio || 1, k); window.addEventListener('resize', () => { size(); if (rig.mode === 'out' && ready && !busy) rig.outside(at === 'end'); }); size();
 function tick(now: number) {
-  requestAnimationFrame(tick); if (document.hidden) { last = now; return; } const raw = (now - last) / 1000; last = now; if (!ready) return; const dt = clamp(raw, 0.001, 0.05);
+  requestAnimationFrame(tick); if (document.hidden || el.about.open) { last = now; return; } const raw = (now - last) / 1000; last = now; if (!ready) return; const dt = clamp(raw, 0.001, 0.05);
   frame(dt);
-  // Trade sharpness for smoothness when the machine struggles.
-  if (!Q.has('fixed') && raw < 0.5) { slow += (raw - slow) * 0.06; if (++frames > 50) { if (slow > 0.027 && k > 0.45) { k = Math.max(0.45, k * 0.84); size(); frames = 0; } else if (slow < 0.0125 && k < 1) { k = Math.min(1, k * 1.1); size(); frames = -120; } } }
+  // Trade sharpness for smoothness: hold the screen's own pace, and try for more detail only after a long calm stretch.
+  if (Q.has('fixed') || raw > 0.4 || el.bring.open) return;
+  slow += (raw - slow) * 0.08; if (++frames < 24) return;
+  if (slow > 0.0185 && k > 0.4) { top = k * 0.97; k = Math.max(0.4, k * clamp(0.0165 / slow, 0.72, 0.92)); size(); frames = 0; calmFor = 0; }
+  else if (slow < 0.0175 && k < Math.min(1, top) && ++calmFor > 420) { k = Math.min(1, top, k * 1.08); size(); frames = calmFor = 0; }
 }
 function frame(dt: number) {
   door.v += ((door.goal - door.a) * 26 - door.v * 6.5) * dt; door.a = clamp(door.a + door.v * dt, 0, 1.72); if (Math.abs(door.v) > 1e-4) stage.setDoor(door.a);
   for (const [n, s] of [['ArrowLeft', -1], ['ArrowRight', 1]] as const) if (rig.has(n)) rig.drag(-s * dt * innerHeight * 0.95, 0);
+  if (Math.abs(roll) > 0.01) { rig.key('f', roll < 0); rig.key('b', roll > 0); roll -= Math.sign(roll) * Math.min(Math.abs(roll), dt); if (Math.abs(roll) <= 0.01) { rig.key('f', false); rig.key('b', false); } }
+  if (!card) { cardV += (-cardX * 190 - cardV * 15) * dt; cardX += cardV * dt; } if (card || Math.abs(cardX) + Math.abs(cardV) > 0.05) el.say.style.transform = `translateX(${cardX.toFixed(1)}px) rotate(${(cardX * 0.012).toFixed(2)}deg)`;
   rig.step(dt); const inn = rig.mode === 'walk' || at === 'walk';
   if (rig.room !== shown && rig.mode === 'walk' && rig.room >= 0) { shown = rig.room; const r = stage.chapter.rooms[rig.room]; el.room.textContent = r.title; if (!stage.night) { el.room.classList.add('on'); clearTimeout(roomT); roomT = window.setTimeout(() => el.room.classList.remove('on'), 2300); } }
   if (duskGo) { dusk = Math.min(0.49, dusk + dt * 0.34); stage.setLight(dusk); }
@@ -195,4 +216,4 @@ function frame(dt: number) {
 }
 let roomT = 0;
 if (Q.has('debug')) Object.assign(window, { palace: { stage, rig, R, frame, visit, turn, finish, enter, ask, settle, open, raise, size, get cur() { return cur; }, get at() { return at; }, furnished: () => furnished, where: (i: number) => project(stage.spots[i].pos, stage.spots[i].size * 0.5) } });
-shelf(); void open(Q.get('chapter') ?? DEMOS[0].id); if (!Q.has('still')) requestAnimationFrame(tick);
+body.classList.toggle('mouse', mouse); const first = Q.get('chapter') ?? kept('last') ?? DEMOS[0].id; shelf(); void open(first === 'own' && !own ? DEMOS[0].id : first); if (!Q.has('still')) requestAnimationFrame(tick);

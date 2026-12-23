@@ -3,7 +3,7 @@ import { chromium } from 'playwright-core';
 const b = await chromium.launch({ executablePath: process.env.CHROME ?? '/usr/bin/google-chrome', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox'] });
 for (const f of process.argv.slice(2)) {
   const p = await b.newPage({ viewport: { width: 640, height: 400 } }); p.on('pageerror', e => console.log('error:', e.stack?.slice(0, 500)));
-  await p.goto((process.env.BASE ?? 'http://localhost:5199/') + '?debug&still&q=low'); await p.waitForFunction('window.palace && palace.at === "out"');
+  await p.goto((process.env.BASE ?? 'http://localhost:5199/play.html') + '?debug&still&q=low'); await p.waitForFunction('window.palace && palace.at === "out"');
   const t = Date.now(); await p.click('.yours'); await p.setInputFiles('#drop input', f);
   await p.waitForFunction('palace.stage.chapter.title !== "Volcanoes" || document.querySelector(".wings").childElementCount || !/^(Reading|$)/.test(document.querySelector("#bring .msg").textContent)', null, { timeout: 40000 }).catch(() => console.log('timed out'));
   const w = await p.evaluate('[...document.querySelectorAll(".wings button")].map(b => b.textContent)'), m = await p.evaluate('document.querySelector("#bring .msg").textContent'); if (w.length) { console.log('wings:', w.join(' | ')); await p.click('#raise'); await p.waitForFunction('palace.stage.chapter.title !== "Volcanoes"'); }

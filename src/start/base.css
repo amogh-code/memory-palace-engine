@@ -1,0 +1,17 @@
+/* Shared by the start page and the "How it works" page. */
+@font-face { font-family: Eczar; src: url(/fonts/eczar.woff2) format('woff2'); font-weight: 400 800; font-display: swap; }
+@font-face { font-family: 'Anek Latin'; src: url(/fonts/aneklatin.woff2) format('woff2'); font-weight: 100 800; font-display: swap; }
+:root { --wall: #24398f; --lime: #f4f7ef; --ink: #1b2559; --rani: #d6246e; --lamp: #ffc94a; --spring: var(--amogh-spring, cubic-bezier(.34, 1.56, .64, 1)); --t: var(--amogh-spring-time, .64s); }
+* { box-sizing: border-box; margin: 0; -webkit-tap-highlight-color: transparent; }
+[hidden] { display: none !important; }
+html { background: var(--wall); color: var(--ink); font: 500 19px/1.4 'Anek Latin', system-ui, sans-serif; -webkit-text-size-adjust: 100%; }
+body { overflow-x: clip; }
+h1, h2, h3 { font-family: Eczar, Georgia, serif; font-weight: 800; line-height: .98; letter-spacing: -.03em; text-wrap: balance; }
+p { text-wrap: pretty; } a { color: inherit; text-underline-offset: .2em; } button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; touch-action: manipulation; }
+:focus-visible { outline: 3px solid var(--lamp); outline-offset: 4px; }
+svg { fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; } symbol *, .frame, .leave svg { stroke-width: revert-layer; }
+.start { display: inline-grid; place-items: center; min-width: 220px; min-height: 76px; padding: 12px 44px 4px; background: var(--rani); color: #fff; font: 800 2rem/1 Eczar, serif; letter-spacing: -.01em; text-decoration: none; border-radius: 40px 40px 8px 8px; transition: scale var(--t) var(--spring); touch-action: manipulation; }
+.start:active { scale: .93; transition-duration: .06s; }
+@media (hover: hover) { .start:hover { scale: 1.04; } }
+kbd { font: 700 .95em/1 'Anek Latin', sans-serif; padding: 4px 8px 2px; border: 2px solid currentColor; border-bottom-width: 4px; border-radius: 6px; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }

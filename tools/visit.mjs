@@ -1,6 +1,6 @@
 /** Walks the real page in a headless browser and takes pictures: node tools/visit.mjs WxH out-prefix step... Steps: out in go:N dusk ask:N right:N wrong peek end wait:S shot:name ev:js */
 import { chromium } from 'playwright-core';
-const [wh, pre, ...steps] = process.argv.slice(2), [w, h] = wh.split('x').map(Number), phone = w < 600, base = process.env.BASE ?? 'http://localhost:5199/';
+const [wh, pre, ...steps] = process.argv.slice(2), [w, h] = wh.split('x').map(Number), phone = w < 600, base = process.env.BASE ?? 'http://localhost:5199/play.html';
 const b = await chromium.launch({ executablePath: process.env.CHROME ?? '/usr/bin/google-chrome', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--no-sandbox'] });
 const p = await b.newPage({ viewport: { width: w, height: h }, hasTouch: phone, isMobile: phone });
 p.on('console', m => { const t = m.text(); if (!/GPU stall|Automatic fallback|vite|ERR_TUNNEL|software/i.test(t)) console.log('page:', t.slice(0, 600)); }); p.on('pageerror', e => console.log('error:', e.stack?.slice(0, 900)));

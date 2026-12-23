@@ -1,0 +1,16 @@
+/** Films short loops of the real palace for the start page: node tools/film.mjs out-dir name chapter seconds step... Steps before "roll" set the scene, those after it play on camera. */
+import { chromium } from 'playwright-core';
+import { mkdirSync, writeFileSync } from 'node:fs';
+const [dir, name, chapter, secs, ...steps] = process.argv.slice(2), base = process.env.BASE ?? 'http://localhost:5199/play.html', [w, h] = (process.env.SIZE ?? '480x600').split('x').map(Number), fps = +(process.env.FPS ?? 24);
+const b = await chromium.launch({ executablePath: process.env.CHROME ?? '/usr/bin/google-chrome', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--no-sandbox'] });
+const p = await b.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: 1.5 }); p.on('pageerror', e => console.log('error:', e.stack?.slice(0, 600)));
+await p.addInitScript(() => { window.clock = 0; const n = performance.now.bind(performance); window.real = n; performance.now = () => window.clock || n(); const st = window.setTimeout.bind(window); window.setTimeout = (f, t, ...a) => (window.clock && t > 1000 ? 0 : st(f, t, ...a)); });
+await p.goto(`${base}?debug&still&fixed&chapter=${chapter}&q=high`); await p.waitForFunction('window.palace && palace.at === "out"', null, { timeout: 60000 }); await p.evaluate('palace.furnished()');
+const run = s => p.evaluate(async s => { const g = palace.stage, f = g.R.frame, c = g.R.captureRoom; g.R.frame = g.R.captureRoom = () => {}; for (let i = 0; i < s * 20; i++) { palace.frame(0.05); if (i % 10 === 0) await new Promise(r => setTimeout(r)); } g.R.frame = f; g.R.captureRoom = c; }, s);
+const act = { in: async () => { await p.evaluate('palace.enter()'); await run(12); }, at: async v => { await p.evaluate(`palace.visit(palace.stage.spots[${v}])`); await run(14); }, go: v => p.evaluate(`palace.visit(palace.stage.spots[${v}])`), run: v => run(+v), enter: () => p.evaluate('palace.enter()'), ev: v => p.evaluate(v),
+  dusk: async () => { await p.evaluate('palace.turn(true)'); await run(1.6); await p.waitForTimeout(1600); await run(13); }, right: () => p.evaluate('palace.settle(palace.stage.spots[palace.cur], true)'), end: async () => { await p.evaluate(() => { for (const s of palace.stage.spots) { s.got = true; s.want = s.lit = 1; palace.stage.uncover(s, true); } palace.finish(); }); await run(8); } };
+const cut = steps.indexOf('roll'), play = async L => { for (const s of L) { const i = s.indexOf(':'); await act[i < 0 ? s : s.slice(0, i)](i < 0 ? '' : s.slice(i + 1)); } };
+await play(steps.slice(0, cut)); mkdirSync(`${dir}/${name}`, { recursive: true }); await p.evaluate(() => { palace.stage.R.resetExposure(); for (let i = 0; i < 3; i++) palace.frame(0.04); });
+const later = steps.slice(cut + 1).map(s => { const m = /^@([\d.]+):(.*)$/.exec(s); return m ? [+m[1], m[2]] : [0, s]; });
+for (let i = 0; i < secs * fps; i++) { while (later.length && later[0][0] <= i / fps) await play([later.shift()[1]]); const u = await p.evaluate(dt => { window.clock = (window.clock || 1e5) + dt * 1000; palace.frame(dt); return document.querySelector('#c').toDataURL('image/jpeg', 0.93); }, 1 / fps); writeFileSync(`${dir}/${name}/${String(i).padStart(4, '0')}.jpg`, Buffer.from(u.slice(23), 'base64')); }
+console.log(name, 'done'); await b.close();
