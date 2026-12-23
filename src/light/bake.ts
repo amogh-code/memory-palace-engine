@@ -249,8 +249,8 @@ function fillBad(a: Float32Array, bad: Uint8Array, w: number, h: number) {
 
 /** Edge-aware blur over the patch. Wide enough to hide ray noise, shy of real shadow edges. */
 function denoise(a: Float32Array, w: number, h: number, rays: number) {
-  const tmp = new Float32Array(a.length), sig = 1.9 / Math.sqrt(rays) + 0.05;
-  for (const st of rays < 24 ? [1, 2, 4] : [1, 2]) {
+  const tmp = new Float32Array(a.length), sig = 3.4 / Math.sqrt(rays) + 0.04;
+  for (const st of rays < 100 ? [1, 2, 4] : [1, 2]) {
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
       const k = (y * w + x) * 3, L = a[k] + a[k + 1] + a[k + 2];
       let r = 0, g = 0, b = 0, W = 0;

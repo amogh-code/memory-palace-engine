@@ -209,7 +209,7 @@ float ridge(float a, float k, float s){ return fb(vec2(cos(a),sin(a))*k+s); }
 void main(){
   float az=(vUV.x-0.5)*6.2831853, el=(vUV.y-0.5)*3.14159265; vec3 d=vec3(sin(az)*cos(el), sin(el), -cos(az)*cos(el)); vec3 u=vec3(d.x,abs(d.y),d.z);
   vec3 c; vec3 moon=uSun;
-  if(uNight<0.5) c=scatter(u,uSun)*uGain;
+  if(uNight<0.5){ c=scatter(u,uSun)*uGain; float lm=dot(c,vec3(0.3,0.6,0.1)); c=max(mix(vec3(lm),c,1.35),0.0)*1.5; float az2=max(dot(normalize(u.xz),normalize(uSun.xz)),0.0); c+=vec3(1.0,0.55,0.26)*uGain*0.05*exp(-u.y*7.0)*(0.25+0.75*az2*az2); }
   else { float g=pow(1.0-u.y,3.0); c=vec3(0.0045+0.012*g,0.009+0.018*g,0.024+0.034*g); c+=vec3(0.8,0.95,1.1)*pow(max(dot(u,moon),0.0),24.0)*0.05; }
   // Thin high cloud, brighter towards the sun.
   if(u.y>0.02){ vec2 p=u.xz/(u.y+0.12); vec2 w=vec2(fb(p*0.7+3.0),fb(p*0.7+9.0)); float k=fb(p*vec2(0.55,1.25)+w*1.6+uSeed); float dens=smoothstep(0.50,0.82,k)*smoothstep(0.02,0.16,u.y)*0.75;
@@ -217,7 +217,7 @@ void main(){
   // Three ranges of hills, each paler with distance.
   vec3 haze = uNight<0.5 ? scatter(normalize(vec3(u.x,0.035,u.z)),uSun)*uGain : vec3(0.015,0.024,0.05);
   for(int i=0;i<3;i++){ float f=float(i); float h=0.012+(0.075-0.018*f)*pow(ridge(az,1.1+0.9*(2.0-f),7.0*f+uSeed),1.5)*(0.7+0.6*n2(vec2(cos(az),sin(az))*2.0+f*5.0)); h += 0.003*fb(vec2(az*40.0,f)); 
-    float cov=smoothstep(0.0012,-0.0012,u.y-h*(1.0)); vec3 hill = uNight<0.5 ? mix(haze*vec3(0.82,0.86,0.95), vec3(0.10,0.13,0.13)*uGain*0.06, 0.24+0.27*(f)) : mix(haze*0.7, vec3(0.004,0.006,0.012), 0.3+0.3*f); c=mix(c,hill,cov); }
+    float cov=smoothstep(0.0012,-0.0012,u.y-h*(1.0)); vec3 hill = uNight<0.5 ? mix(haze*vec3(1.15,1.05,1.12), vec3(0.16,0.17,0.21)*uGain*0.07, 0.22+0.27*(f)) : mix(haze*0.7, vec3(0.004,0.006,0.012), 0.3+0.3*f); c=mix(c,hill,cov); }
   if(d.y<0.0) c*=0.35+0.5*pow(1.0-abs(d.y),5.0);
   o=vec4(c,1.0);
 }`;

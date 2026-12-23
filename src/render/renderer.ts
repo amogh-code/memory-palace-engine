@@ -346,7 +346,7 @@ export class Renderer {
     this.mips.forEach((m, i) => { bindTarget(gl, m); this.p.down.tex('uT', 2, gl.TEXTURE_2D, src.color).v2('uPx', 1 / src.w, 1 / src.h).f('uFirst', i ? 0 : 1); this.fullscreen(); src = m; });
     const next = 1 - this.meterAt;
     bindTarget(gl, this.meters[next]);
-    const ex = o.exposure ?? (L.night > 0.5 ? [0.3, 3.4] : [0.05, 1.5]);
+    const ex = o.exposure ?? (L.night > 0.5 ? [0.3, 3.4] : [0.05, 2.4]);
     this.p.meter.use().tex('uT', 2, gl.TEXTURE_2D, this.mips[Math.min(3, this.mips.length - 1)].color).tex('uPrev', 3, gl.TEXTURE_2D, this.meters[this.meterAt].color).f('uRate', this.meterFresh ? 1 : 1 - Math.exp(-o.dt * 1.7)).f('uLo', ex[0]).f('uHi', ex[1]);
     this.fullscreen(); this.meterAt = next; this.meterFresh = false;
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE);

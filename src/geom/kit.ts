@@ -27,6 +27,8 @@ export class Kit {
   m: M4 = ident();
   private stack: M4[] = [];
   chunk = 0;
+  /** Openings cut so far, so the outside of the building can match the inside. */
+  marks: { m: M4; o: { kind: string; x: number; w: number; a: number; sill: number; spring: number; rise: number; top: number; foils: number; amp: number } }[] = [];
   /** Lightmap texels per metre. */
   density = 7;
 

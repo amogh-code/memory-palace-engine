@@ -98,10 +98,10 @@ export interface Opening {
 export const DOOR = { a: 0.98, spring: 2.05, rise: 0.92, top: 3.42, w: 2.72, foils: 9, amp: 0.1 };
 
 export const door = (x: number, depth: number): Opening => ({ kind: 'door', x, sill: 0, depth, ...DOOR });
-export const niche = (x: number, s = 1, sill = 0.86, depth = 0.86): Opening => ({
+export const niche = (x: number, s = 1, sill = 0.86, depth = 0.68): Opening => ({
   kind: 'niche', x, a: 0.86 * s, w: 2.3 * s, sill, spring: sill + 1.12 * s, rise: 0.62 * s, top: sill + 2.12 * s, foils: 7, amp: 0.075 * s, depth,
 });
-export const jharokha = (x: number, s = 1, sill = 0.72, depth = 0.5): Opening => ({
+export const jharokha = (x: number, s = 1, sill = 0.72, depth = 0.8): Opening => ({
   kind: 'window', x, a: 0.72 * s, w: 1.92 * s, sill, spring: sill + 1.42 * s, rise: 0.6 * s, top: sill + 2.32 * s, foils: 7, amp: 0.065 * s, depth,
 });
 
@@ -145,7 +145,7 @@ export function wall(kit: Kit, L: number, H: number, sk: RoomSkin, ops: Opening[
   };
   const rail = (y: number, prof: V2[], s: number) => gaps(y).forEach(([a, b]) => kit.sweep([[a, y, 0], [b, y, 0]], [0, 1, 0], prof, s, { side: -1, density: 4 }));
   if (o.dado !== false) {
-    rail(0.001, [[0, 0], [0.045, 0], [0.045, 0.13], [0.02, 0.17], [0, 0.17]], sk.trim);
+    rail(0.001, [[0.045, 0], [0.045, 0.13], [0.02, 0.17], [0, 0.17]], sk.trim);
     rail(DADO - 0.05, [[0, 0], [0.03, 0.015], [0.065, 0.05], [0.065, 0.085], [0.03, 0.105], [0, 0.11]], sk.trim);
   }
   if (o.frieze !== false) rail(yF - 0.03, [[0, 0], [0.03, 0.0], [0.05, 0.025], [0.03, 0.05], [0, 0.055]], sk.gold);
@@ -155,6 +155,7 @@ export function wall(kit: Kit, L: number, H: number, sk: RoomSkin, ops: Opening[
 /** Cuts one arched opening into a wall: frame, reveals, and whatever is behind it. */
 export function opening(kit: Kit, p: Opening, sk: RoomSkin) {
   const c = archCurve(p.a, p.rise, p.foils, p.amp);
+  if (p.kind !== 'niche') kit.marks.push({ m: kit.m, o: p });
   const { x, a, w, sill, spring, top, depth: d } = p, h = w / 2;
   const frame = p.frame ?? sk.frame;
   const uv = (px: number, py: number): V2 => [px - x, py - top];

@@ -13,17 +13,17 @@ const COVER: Record<number, [number, number, number]> = {
   11: [0.3, 0.2, 0.08], 12: [0.34, 0.16, 0.06], 13: [0.5, 0, 0], 14: [0.18, 0.08, 0.04],
 };
 
-export const Kind = { solid: 0, jaali: 1, water: 2, glow: 3, mirror: 4, leaf: 5 } as const;
+export const Kind = { solid: 0, jaali: 1, water: 2, glow: 3, mirror: 4, leaf: 5, text: 6 } as const;
 
 export interface Surface {
   tex: number; tint: V3; scale: number; rough: number; metal: number;
   pat: number; c1: V3; c2: V3; patU: number; patV: number;
-  kind: number; glow: number;
+  kind: number; glow: number; layer: number;
 }
 
 export interface SurfaceSpec {
   tex?: number; tint?: string | V3; scale?: number; rough?: number; metal?: number;
-  pat?: number; c1?: string | V3; c2?: string | V3; patU?: number; patV?: number; kind?: number; glow?: number;
+  pat?: number; c1?: string | V3; c2?: string | V3; patU?: number; patV?: number; kind?: number; glow?: number; layer?: number;
 }
 
 const col = (c: string | V3 | undefined, d: V3): V3 => (c === undefined ? d : typeof c === 'string' ? hex(c) : c);
@@ -40,7 +40,7 @@ export class SurfaceTable {
     this.list.push({
       tex: s.tex ?? Tex.plaster, tint, scale: s.scale ?? 2, rough: s.rough ?? 0.8, metal: s.metal ?? 0,
       pat: s.pat ?? Pat.none, c1: col(s.c1, tint), c2: col(s.c2, tint), patU: s.patU ?? 1, patV: s.patV ?? s.patU ?? 1,
-      kind: s.kind ?? Kind.solid, glow: s.glow ?? 0,
+      kind: s.kind ?? Kind.solid, glow: s.glow ?? 0, layer: s.layer ?? 0,
     });
     this.seen.set(key, this.list.length - 1);
     return this.list.length - 1;
@@ -61,7 +61,7 @@ export class SurfaceTable {
     const d = new Float32Array(this.list.length * 20);
     this.list.forEach((s, i) => d.set([
       ...s.tint, s.tex, ...s.c1, s.pat, ...s.c2, s.kind,
-      1 / s.scale, 1 / s.patU, 1 / s.patV, s.rough, s.metal, s.glow, 0, 0,
+      1 / s.scale, 1 / s.patU, 1 / s.patV, s.rough, s.metal, s.glow, s.layer, 0.9,
     ], i * 20));
     return d;
   }
@@ -71,15 +71,15 @@ export class SurfaceTable {
 export interface Pigment { id: string; name: string; wall: string; deep: string; pale: string; accent: string; floor: 'dark' | 'light' | 'warm' }
 
 export const PIGMENTS: Pigment[] = [
-  { id: 'neel', name: 'Indigo', wall: '#2f56a6', deep: '#16265c', pale: '#9fb8e6', accent: '#e9a820', floor: 'light' },
+  { id: 'neel', name: 'Indigo', wall: '#4a78cc', deep: '#16265c', pale: '#9fb8e6', accent: '#e9a820', floor: 'light' },
   { id: 'gulab', name: 'Rose', wall: '#dd7f8c', deep: '#97283f', pale: '#f3c3c6', accent: '#1f7a6d', floor: 'dark' },
   { id: 'haldi', name: 'Turmeric', wall: '#e2a62f', deep: '#8f4a12', pale: '#f6dc98', accent: '#1d4f8c', floor: 'dark' },
-  { id: 'feroza', name: 'Turquoise', wall: '#2ba19c', deep: '#0c4f56', pale: '#a5dcd2', accent: '#c8372d', floor: 'light' },
-  { id: 'gerua', name: 'Madder', wall: '#b8432f', deep: '#5c1a17', pale: '#efb08f', accent: '#e3b04b', floor: 'light' },
-  { id: 'panna', name: 'Emerald', wall: '#2c8155', deep: '#0f3f2c', pale: '#a8d5b0', accent: '#e07a9b', floor: 'light' },
-  { id: 'jamun', name: 'Aubergine', wall: '#6f3f86', deep: '#331a45', pale: '#c9a9d6', accent: '#e9a820', floor: 'light' },
+  { id: 'feroza', name: 'Turquoise', wall: '#4fbdb4', deep: '#0c4f56', pale: '#a5dcd2', accent: '#c8372d', floor: 'light' },
+  { id: 'gerua', name: 'Madder', wall: '#cf5d45', deep: '#5c1a17', pale: '#efb08f', accent: '#e3b04b', floor: 'light' },
+  { id: 'panna', name: 'Emerald', wall: '#55ab7c', deep: '#0f3f2c', pale: '#a8d5b0', accent: '#e07a9b', floor: 'light' },
+  { id: 'jamun', name: 'Aubergine', wall: '#9565b0', deep: '#331a45', pale: '#c9a9d6', accent: '#e9a820', floor: 'light' },
   { id: 'chuna', name: 'Pearl', wall: '#ece9df', deep: '#5b6b7a', pale: '#ffffff', accent: '#b23a48', floor: 'dark' },
-  { id: 'kesar', name: 'Saffron', wall: '#e9782c', deep: '#7d2a10', pale: '#f9c79a', accent: '#205a78', floor: 'dark' },
+  { id: 'kesar', name: 'Saffron', wall: '#ef8c42', deep: '#7d2a10', pale: '#f9c79a', accent: '#205a78', floor: 'dark' },
 ];
 
 export const MARBLE = '#e9e6df';
@@ -107,7 +107,7 @@ export function skin(t: SurfaceTable, p: Pigment, seed: number): RoomSkin {
     frame: t.add({ tex: Tex.marble, tint: MARBLE, scale: 2.1, rough: 0.36, pat: Pat.trellis, c1: p.wall, c2: p.accent, patU: 0.42, patV: 0.6 }),
     trim: t.add({ tex: Tex.marble, tint: '#f1eee6', scale: 1.7, rough: 0.34 }),
     reveal: t.add({ tex: Tex.marble, tint: '#eeeae1', scale: 2.3, rough: 0.4 }),
-    niche: t.add({ tex: Tex.plaster, tint: p.deep, scale: 1.9, rough: 0.8 }),
+    niche: t.add({ tex: Tex.plaster, tint: hex(p.deep).map((c, i) => c * 0.5 + hex(p.wall)[i] * 0.5) as V3, scale: 1.9, rough: 0.8 }),
     floor: t.add({ ...stone, scale: 2.6, rough: dark ? 0.12 : 0.16, pat: floorPat, c1, c2, patU: 1.4, patV: floorPat === Pat.hex ? 1.4 * 1.7320508 : 1.4 }),
     floorBorder: t.add({ tex: Tex.marble, tint: MARBLE, scale: 2.2, rough: 0.14, pat: Pat.bands, c1: p.deep, c2: p.accent, patU: 0.6, patV: 0.6 }),
     medallion: t.add({ tex: Tex.marble, tint: MARBLE, scale: 2.4, rough: 0.12, pat: Pat.lotus, c1: p.deep, c2: p.wall, patU: 1, patV: 1 }),
