@@ -1,0 +1,30 @@
+{
+  "name": "memory-palace-engine",
+  "version": "1.0.0",
+  "description": "Turns a textbook chapter into a palace you can walk through. The shape of each room is the shape of the idea. No LLM, no server.",
+  "type": "module",
+  "license": "MIT",
+  "author": "Amogh Sai Krishnan",
+  "homepage": "https://amogh-code.github.io/memory-palace-engine/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/amogh-code/memory-palace-engine.git"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "playwright-core": "^1.66.1",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.5",
+    "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "pdfjs-dist": "^6.5.438"
+  }
+}
