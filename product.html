@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>What it does: Memory Palace Engine</title>
+<meta name="description" content="Turn a textbook chapter into a palace. Walk it by day, name what is hidden at night, and light a lamp for each idea you remember.">
+<meta name="theme-color" content="#1f7a72">
+<meta name="author" content="Amogh Sai Krishnan">
+<link rel="icon" href="./icon.svg">
+<link rel="preload" href="./fonts/eczar.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/src/start/product.css">
+</head>
+<body>
+<!--arcade-->
+<main>
+  <section class="list">
+    <div>
+      <h1>A list has nowhere to stand.</h1>
+      <p class="lead">Try it. Read these five once, then turn the page over.</p>
+    </div>
+    <div class="sheet">
+      <div class="face"><b>The French Revolution</b><span><i>1789</i>Tennis Court Oath</span><span><i>1789</i>Bastille</span><span><i>1791</i>Varennes</span><span><i>1793</i>Louis XVI</span><span><i>1799</i>Napoleon</span><button class="turn" type="button">Turn the page over</button></div>
+      <div class="face back" inert><p class="ask">Which came third?</p><div class="picks"><button class="pick" type="button">Louis XVI</button><button class="pick" type="button">Bastille</button><button class="pick" type="button">Varennes</button></div><p class="said" aria-live="polite"></p><button class="turn" type="button">Turn it back</button></div>
+    </div>
+  </section>
+
+  <section class="wallwalk">
+    <h2>Here are the same five, on a wall.</h2>
+    <div class="walk" tabindex="0" role="group" aria-label="Five statues in a row">
+      <div class="long-wall"><img src="./shots/wall.webp" width="1800" height="672" alt="A red gallery in the palace with five arches. A temple, a crowd, a king, an axe and a tank stand in them, over the names Tennis Court Oath, Bastille, Varennes, Louis XVI and Napoleon." decoding="async">
+        <button type="button" style="--x:1.6%;--w:15.8%"></button><button type="button" style="--x:17.6%;--w:15.6%"></button><button type="button" style="--x:36%;--w:15.6%"></button><button type="button" style="--x:54.8%;--w:15.6%"></button><button type="button" style="--x:82.6%;--w:15.8%"></button>
+      </div>
+    </div>
+    <p class="fact" aria-live="polite">Pick a statue.</p>
+  </section>
+
+  <section class="dusk">
+    <div class="tell"><h2>Pull the sun down.</h2><p class="lead" aria-live="polite">By day you walk past every idea and look.</p></div>
+    <div class="screen">
+      <picture class="day"><source media="(max-width: 720px)" srcset="./shots/sun-day-p.webp"><img src="./shots/sun-day.webp" width="1800" height="1125" alt="The palace by day. A bomb stands in a blue arch over the name Krakatoa." decoding="async"></picture>
+      <picture class="night"><source media="(max-width: 720px)" srcset="./shots/sun-night-p.webp"><img src="./shots/sun-night.webp" width="1800" height="1125" alt="The same arch at night. A dust sheet hides the statue, and four name tags wait below." loading="lazy" decoding="async"></picture>
+      <picture class="lit"><source media="(max-width: 720px)" srcset="./shots/sun-lamp-p.webp"><img src="./shots/sun-lamp.webp" width="1800" height="1125" alt="The sheet is off and a lamp glows beside the bomb." loading="lazy" decoding="async"></picture>
+      <span class="cord" aria-hidden="true"></span>
+      <button class="orb" type="button" role="slider" aria-label="Time of day" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="1" aria-valuenow="0" aria-valuetext="Day"></button>
+      <span class="tags"><button type="button" aria-label="Laki"></button><button type="button" aria-label="Krakatoa"></button><button type="button" aria-label="Pompeii"></button><button type="button" aria-label="Pinatubo"></button></span>
+    </div>
+  </section>
+
+  <section class="kinds">
+    <h2>The room takes the shape of the idea.</h2>
+    <p class="lead">Eight shapes of idea, eight kinds of room. Step into any of them.</p>
+    <div class="rail"></div>
+  </section>
+
+  <section class="get">
+    <div class="leave-with">
+      <h2>You leave with a lake of lamps.</h2>
+      <p class="lead">One for each idea you named without looking. You also keep the trick, which works on any list and any building you know.</p>
+    </div>
+    <picture><source media="(max-width: 720px)" srcset="./shots/end-p.webp"><img src="./shots/end.webp" width="1800" height="1125" alt="The end of a real walk through the heart chapter: 19 of 22 lamps lit, floating on the lake in front of the palace." loading="lazy" decoding="async"></picture>
+  </section>
+
+  <section class="chapters">
+    <h2>Pick a door.</h2>
+    <div class="doors">
+      <a class="door" href="play.html?chapter=volcanoes#in"><span class="arched"><img src="./shots/door-volcanoes.webp" width="720" height="900" alt="" loading="lazy" decoding="async"></span><span><b>Volcanoes</b><small>29 statues</small></span></a>
+      <a class="door" href="play.html?chapter=heart#in"><span class="arched"><img src="./shots/door-heart.webp" width="720" height="900" alt="" loading="lazy" decoding="async"></span><span><b>The heart</b><small>22 statues</small></span></a>
+      <a class="door" href="play.html?chapter=revolution#in"><span class="arched"><img src="./shots/door-revolution.webp" width="720" height="900" alt="" loading="lazy" decoding="async"></span><span><b>French Revolution</b><small>23 statues</small></span></a>
+      <a class="door own" href="play.html#bring"><span class="arched"><svg viewBox="0 -15 200 280" aria-hidden="true"><path d="M62 80h52l24 24v76H62zM114 80v24h24M76 124h46M76 140h46M76 156h28"/><path d="M100 226v-32M88 206l12-12 12 12"/></svg></span><span><b>Your own chapter</b><small>PDF, EPUB, Word, web page or text. It stays on your device.</small></span></a>
+    </div>
+    <a class="start" href="play.html">Start</a>
+  </section>
+</main>
+<script type="module" src="/src/start/product.ts"></script>
+<script src="https://amogh-code.github.io/signature.js" defer></script>
+</body>
+</html>

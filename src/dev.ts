@@ -72,7 +72,8 @@ void moveM;
 
 // Prebakes a demo: reads the chapter, builds its palace and traces its light at full quality.
 import { getReader } from './app/shelf';
-import { specsOf, SUN } from './app/stage';
+import { SUN } from './app/stage';
+import { specsOf } from './app/specs';
 import { saveLight } from './light/job';
 import { fromText } from './reader/read';
 w.prebake = async (md: string, rays: number[]) => {

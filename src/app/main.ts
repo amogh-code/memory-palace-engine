@@ -17,11 +17,11 @@ declare global { interface Window { Amogh?: { tuck(on?: boolean): void } } }
 const $ = <T extends HTMLElement = HTMLElement>(q: string) => document.querySelector(q) as T, body = document.body, Q = new URLSearchParams(location.search);
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, cores = navigator.hardwareConcurrency || 4, phone = matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 700, mouse = matchMedia('(hover: hover) and (pointer: fine)').matches;
 const kept = (k: string, v?: string) => { try { if (v === undefined) return localStorage.getItem('memory-palace-' + k); localStorage.setItem('memory-palace-' + k, v); } catch { /* a private window */ } return null; };
-const el = { c: $<HTMLCanvasElement>('#c'), title: $('#title h1'), shelf: $('#shelf'), room: $('#room'), say: $('#say'), sayH: $('#say h2'), sayP: $('#say p'), tags: $('#tags'), step: $('#step'), next: $<HTMLButtonElement>('#next'), back: $<HTMLButtonElement>('#back'), sky: $('#sky'), sun: $('#sky b'), nudge: $('#nudge'), end: $('#end'), bring: $<HTMLDialogElement>('#bring'), about: $<HTMLDialogElement>('#about') };
+const el = { c: $<HTMLCanvasElement>('#c'), title: $('#title h1'), shelf: $('#shelf'), room: $('#room'), say: $('#say'), sayH: $('#say h2'), sayP: $('#say p'), why: $('#why'), tags: $('#tags'), step: $('#step'), next: $<HTMLButtonElement>('#next'), back: $<HTMLButtonElement>('#back'), sky: $('#sky'), sun: $('#sky b'), nudge: $('#nudge'), end: $('#end'), bring: $<HTMLDialogElement>('#bring'), about: $<HTMLDialogElement>('#about') };
 
 const q = Q.get('q') as 'low' | 'medium' | 'high' | null;
 /** Says what went wrong, and offers a way on. */
-function trouble(text: string, again: (() => void) | null) { const w = $('#wait'), b = $<HTMLButtonElement>('#again'); w.classList.add('bad'); $('#wait p').textContent = text; b.hidden = false; b.textContent = again ? 'Try again' : 'See the pictures'; b.onclick = () => { if (again) { w.classList.remove('bad'); b.hidden = true; again(); } else location.href = 'how.html'; }; }
+function trouble(text: string, again: (() => void) | null) { const w = $('#wait'), b = $<HTMLButtonElement>('#again'); w.classList.add('bad'); $('#wait p').textContent = text; b.hidden = false; b.textContent = again ? 'Try again' : 'See the pictures'; b.onclick = () => { if (again) { w.classList.remove('bad'); b.hidden = true; again(); } else location.href = 'product.html'; }; }
 const built = (f: number) => $('#wait').style.setProperty('--f', String(f));
 let R: Renderer;
 try { R = new Renderer(el.c, QUALITY[q ?? (phone || cores < 6 ? 'medium' : 'high')]); } catch (e) { trouble('This palace needs a newer browser, or graphics turned on.', null); throw e; }
@@ -48,7 +48,7 @@ function raise(c: Chapter, light: Awaited<ReturnType<typeof loadLight>> | null) 
   stage.sink(); stage.build(c); night(false); cur = -1; only = null; seed++; busy = false; shown = -2; door.a = door.v = door.goal = 0; el.end.hidden = true; hush();
   rig.outside(); map.draw(stage); furnished = stage.furnish(); if (light) stage.useLight(light); else void stage.light(clamp(cores - 1, 1, 8), () => {});
   R.resetExposure(); ready = true; built(1); kept('seen', '1');
-  requestAnimationFrame(() => { if (skip) { skip = false; setAt('walk'); start(stage.spots[0]); } else setAt('out'); });
+  requestAnimationFrame(() => { if (skip) { skip = false; setAt('walk'); start(stage.spots.find(k => k.room === +(Q.get('room') ?? 0)) ?? stage.spots[0]); } else { setAt('out'); if (location.hash === '#bring') { history.replaceState(null, '', location.pathname + location.search); openBring(); } } });
 }
 
 // ---------- your own chapter ----------
@@ -80,9 +80,14 @@ function enter() {
   const r = stage.palace.rooms[0], P = (x: number, y: number, z: number): V3 => xform(r.m, [x, y, z]), D = r.plan.d / 2;
   rig.fly([{ eye: P(1.5, 2.6, D + 11), at: P(0, 1.8, D) }, { eye: P(0, 1.65, D + 4), at: P(0, 1.55, D - 2) }, { eye: P(0, 1.6, D - 0.7), at: P(0, 1.3, D - 5) }], 5.2, () => { const p = P(0, 0, D - 0.7); rig.land(p[0], p[2], P(0, 1.3, D - 5)); busy = false; visit(stage.spots[0]); });
 }
+/** Why this statue stands for this word, when that is not plain to see. */
+function why(s: Spot): Node[] {
+  const h = s.fact.hint, near = (a: string, b: string) => { a = a.toLowerCase(); b = b.toLowerCase(); return a.startsWith(b.slice(0, 4)) || b.startsWith(a.slice(0, 4)); }, one = (o: string, w: string, sounds: boolean) => { const b = document.createElement('b'), i = document.createElement('i'); b.textContent = o; i.textContent = w.toLowerCase(); const e = document.createElement('span'); e.append(b, sounds ? ' sounds like ' : ' for ', i); return e; };
+  const out: Node[] = []; if (h.word && !near(h.main, h.word)) out.push(one(h.main, h.word, false)); if (h.aid && !near(h.aid.obj, h.aid.word)) out.push(one(h.aid.obj, h.aid.word, h.aid.via === 'sounds')); return out;
+}
 function say(s: Spot, hidden = false) {
   el.sayH.textContent = hidden ? '' : s.fact.term; el.sayH.hidden = hidden; el.sayP.replaceChildren(...blank(s.fact).map(p => { if (!p.gap) return document.createTextNode(p.t); const m = document.createElement(hidden ? 'span' : 'mark'); if (hidden) { m.className = 'gap'; m.setAttribute('aria-label', 'blank'); } else m.textContent = p.t; return m; }));
-  el.say.classList.add('on'); document.documentElement.style.setProperty('--sayh', el.say.offsetHeight + 'px');
+  el.why.replaceChildren(...(hidden ? [] : why(s))); el.say.classList.add('on'); document.documentElement.style.setProperty('--sayh', el.say.offsetHeight + 'px');
 }
 function hush() { el.say.classList.remove('on'); clearTags(); el.nudge.classList.remove('on'); el.sky.classList.remove('call'); clearTimeout(auto); }
 function visit(s: Spot) {

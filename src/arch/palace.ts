@@ -29,8 +29,8 @@ function worldRect(m: M4, x0: number, z0: number, x1: number, z1: number): Rect 
 }
 const meet = (a: Rect, b: Rect, g: number) => a.x0 < b.x1 + g && b.x0 < a.x1 + g && a.z0 < b.z1 + g && b.z0 < a.z1 + g;
 
-/** Tries many ways to fold the route and keeps the most compact one that leaves walls free for windows. */
-export function layout(specs: RoomSpec[], seed: string): Placed[] {
+/** Tries many ways to fold the route and keeps the most compact one that leaves walls free for windows. `seen` is told each time a try beats the best one so far. */
+export function layout(specs: RoomSpec[], seed: string, seen?: (d: Placed[], k: number) => void): Placed[] {
   const rng = new Rng(seed), plans = specs.map(s => planRoom(s.kind, s.n, s.gaps));
   const total = plans.reduce((a, p) => a + p.drop, 0);
   let best: Placed[] | null = null, bestCost = Infinity;
@@ -59,7 +59,7 @@ export function layout(specs: RoomSpec[], seed: string): Placed[] {
     for (const p of d) { const b = bareSides(p, d); if (!b.size) c += 6; }
     return c;
   };
-  for (let k = 0; k < 5000; k++) { const d = attempt(); if (!d) continue; const c = cost(d); if (c < bestCost) { bestCost = c; best = d; } }
+  for (let k = 0; k < 5000; k++) { const d = attempt(); if (!d) continue; const c = cost(d); if (c < bestCost) { bestCost = c; best = d; seen?.(d, k); } }
   if (!best) throw new Error('no-layout');
   const out = best as Placed[];
   for (const p of out) p.bare = bareSides(p, out);

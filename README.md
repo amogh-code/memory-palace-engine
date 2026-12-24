@@ -1,6 +1,6 @@
 # Memory Palace Engine
 
-**[Start here](https://amogh-code.github.io/memory-palace-engine/)**. [How it works, what was checked and what was not](https://amogh-code.github.io/memory-palace-engine/how.html)
+**[Start here](https://amogh-code.github.io/memory-palace-engine/)**. [What it does](https://amogh-code.github.io/memory-palace-engine/product.html), [why it exists and what it cannot do](https://amogh-code.github.io/memory-palace-engine/about.html), [how it is made](https://amogh-code.github.io/memory-palace-engine/made.html)
 
 ![A palace on a lake, seen from the foot of its front steps](pictures/doors.jpg)
 
@@ -45,6 +45,8 @@ npm run dev      # http://localhost:5199
 npm test
 npm run build    # writes docs/
 npm run bake     # retraces the light for the three demo chapters (needs npm run dev and Chrome)
+node tools/pictures.mjs   # retakes the screenshots by playing the palace
+node tools/pages.mjs      # walks every page at six sizes and plays every toy
 ```
 
 `tools/train` holds the scripts that made the two small data files in `public/data`. Run them from the root of the repo with the datasets in `data-src/`. See [DESIGN.md](DESIGN.md) for how the parts fit.

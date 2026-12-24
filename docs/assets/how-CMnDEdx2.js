@@ -1,1 +1,0 @@
-import"./modulepreload-polyfill-BonPLR5H.js";import{n as e,t}from"./shapes-Bt88H-Lw.js";document.querySelector(`.shapes`).innerHTML=Object.values(t).map(([t,n,r])=>`<figure style="--c:${n}">${e(r)}<figcaption>${t}</figcaption></figure>`).join(``);

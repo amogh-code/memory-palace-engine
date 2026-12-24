@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>How it’s made: Memory Palace Engine</title>
+<meta name="description" content="The reader, the architect, the sculptor and the light, each running live, with the data, the scores and the trade-offs.">
+<meta name="theme-color" content="#f4f7ef">
+<meta name="author" content="Amogh Sai Krishnan">
+<link rel="icon" href="./icon.svg">
+<link rel="preload" href="./fonts/eczar.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/src/start/made.css">
+</head>
+<body>
+<!--arcade-->
+<main>
+  <section class="top">
+    <h1>Nobody drew this palace.</h1>
+    <img class="arched" src="./shots/air.webp" width="1600" height="1000" alt="The palace built from the volcano chapter, seen from the air" decoding="async">
+    <p class="lead">Four small programs turned a page into a place. All four run here, in your browser.</p>
+    <ol class="steps">
+      <li><a href="#reads"><svg viewBox="0 0 60 60" aria-hidden="true"><path d="M12 6h26l10 10v38H12zM38 6v10h10M20 26h20M20 35h20M20 44h12"/></svg><b>Read</b></a></li>
+      <li><a href="#folds"><svg viewBox="0 0 60 60" aria-hidden="true"><path d="M6 8h22v18H6zM28 14h26v16H28zM34 30h20v22H34zM10 34h24v18H10z"/></svg><b>Fold</b></a></li>
+      <li><a href="#carves"><svg viewBox="0 0 60 60" aria-hidden="true"><path d="M14 54h32M18 54v-8h24v8M30 6c12 8 14 16 12 24-2 8-6 12-12 16-6-4-10-8-12-16C16 22 18 14 30 6zM30 14v26"/></svg><b>Carve</b></a></li>
+      <li><a href="#lights"><svg viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="30" r="11"/><path d="M30 4v8M30 48v8M4 30h8M48 30h8M12 12l5 5M43 43l5 5M48 12l-5 5M17 43l-5 5"/></svg><b>Light</b></a></li>
+    </ol>
+  </section>
+
+  <section class="reads" id="reads">
+    <div class="in">
+      <h2>It reads.</h2>
+      <p class="lead">Pick a page, or write your own.</p>
+      <div class="pages" role="group" aria-label="Pages to try"><button class="pick" type="button">A heartbeat</button><button class="pick" type="button">A cycle</button><button class="pick" type="button">Some dates</button></div>
+      <label for="page">The page</label>
+      <textarea id="page" rows="8" spellcheck="false"></textarea>
+    </div>
+    <div class="out" aria-live="polite">
+      <div class="kind"><span class="shape"></span><p></p></div>
+      <div class="marked"></div>
+      <ul class="stands"></ul>
+      <p class="ms"></p>
+    </div>
+  </section>
+
+  <section class="folds" id="folds">
+    <div><h2>It folds the walk onto an island.</h2><p class="lead">The walk is one line through every room. The engine tries 5,000 ways to bend it and keeps the snuggest one that never crosses itself.</p><button class="pick" type="button">Fold it again</button><p class="ms" aria-live="polite"></p></div>
+    <div class="island"><svg viewBox="0 0 100 100" role="img" aria-label="The floor plan of the volcano palace, folding"></svg></div>
+  </section>
+
+  <section class="carves" id="carves">
+    <div class="head"><h2>It carves a statue for each word.</h2><p class="lead">There are 223 in the storeroom. Each is a formula, not a model someone drew. Touch one.</p><p class="held-up" aria-live="polite"><i></i><b>elephant</b></p></div>
+    <div class="store" tabindex="0" role="group" aria-label="All 223 statues"><img src="./shots/statues.webp" width="1920" height="1152" alt="A sheet of 223 small statues, from an elephant to layers of rock" loading="lazy" decoding="async"><span class="ring" hidden></span></div>
+  </section>
+
+  <section class="lights" id="lights">
+    <div class="view"><img src="./shots/light-0.webp" width="1440" height="900" alt="" loading="lazy" decoding="async"><img src="./shots/light-1.webp" width="1440" height="900" alt="" loading="lazy" decoding="async"><img src="./shots/light-2.webp" width="1440" height="900" alt="A round orange hall with a carved heart, lit by light that has bounced off its walls" loading="lazy" decoding="async"></div>
+    <div class="dial"><h2>Then it lets the light in.</h2><p class="lead" aria-live="polite"></p><input type="range" min="0" max="2" step="1" value="0" aria-label="How far the light has bounced"></div>
+  </section>
+
+  <section class="score" id="scores">
+    <h2>How well does it read?</h2>
+    <p class="lead">Seven textbooks mark their own key terms. This is the share it found, in books it had never seen.</p>
+    <div class="key"><span><i></i>This engine</span><span><i></i>Counting words</span></div>
+    <div class="bars"></div>
+    <p class="foot">It gets as many guesses as the author marked terms. <a href="https://github.com/amogh-code/memory-palace-engine#how-well-does-it-read" target="_blank" rel="noopener">How it was scored</a></p>
+  </section>
+
+  <section class="truth">
+    <div class="yes"><h2>Checked</h2><ul>
+      <li><b>40 of 40</b>random palaces can be walked from the first statue to the last.</li>
+      <li><b>81 of 196</b>textbook sections got the room their heading calls for, with the heading hidden.</li>
+      <li><b>94%</b>of words tagged right on a standard English test.</li>
+    </ul></div>
+    <div class="no"><h2>Not checked</h2><ul>
+      <li><b>If you learn more here.</b>No learner has been tested.</li>
+      <li><b>If room shapes help memory.</b>That is our idea, not a finding.</li>
+      <li><b>If it lasts.</b>Your lamps count tonight, not next month.</li>
+    </ul></div>
+  </section>
+
+  <section class="trades">
+    <h2>What we chose, and what it cost.</h2>
+    <dl>
+      <div><dt>No language model</dt><dd>Your chapter never leaves your device. But it misses more than half of the key terms.</dd></div>
+      <div><dt>A plain hall when unsure</dt><dd>It never forces a shape on an idea. But some palaces have a lot of halls.</dd></div>
+      <div><dt>Statues from formulas</dt><dd>The whole storeroom is code. But there are 223 things for a whole dictionary.</dd></div>
+      <div><dt>Light worked out once</dt><dd>Walking stays smooth. But the sun has two places: up and down.</dd></div>
+    </dl>
+  </section>
+
+  <section class="more">
+    <details><summary>What it’s built with</summary><ul>
+      <li><b>TypeScript</b>The reader, architect, sculptor and light are written from scratch in it.</li>
+      <li><b>WebGL 2</b>Draws the palace, with no 3D library.</li>
+      <li><b>Web Workers</b>Carve and light while you are already walking.</li>
+      <li><b>PDF.js</b>Decodes PDF files.</li>
+    </ul></details>
+    <details><summary>Where the data comes from</summary><ul>
+      <li><b><a href="https://github.com/UniversalDependencies/UD_English-EWT" target="_blank" rel="noopener">English Web Treebank</a></b>Taught it nouns from verbs. CC BY-SA 4.0.</li>
+      <li><b><a href="https://nlp.stanford.edu/projects/glove/" target="_blank" rel="noopener">GloVe</a> and <a href="https://wordnet.princeton.edu/" target="_blank" rel="noopener">WordNet</a></b>Which things mean something close to a word.</li>
+      <li><b><a href="https://github.com/cmusphinx/cmudict" target="_blank" rel="noopener">CMU Pronouncing Dictionary</a></b>Which things sound like it.</li>
+      <li><b>Three open textbooks</b>From OpenStax, under CC BY 4.0, to learn what a key term looks like. None of their text is here.</li>
+      <li><b>The demo chapters</b>Written for this project.</li>
+    </ul></details>
+    <details><summary>The research behind it</summary><ul>
+      <li><b><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC12514325/" target="_blank" rel="noopener">Ondřej 2025</a></b>Memory palaces beat other ways of learning a list, in a review of trials (effect 0.88). Its author rates that evidence as low to very low quality.</li>
+      <li><b><a href="https://www.psych.ualberta.ca/~cml/papers/LeggEtal2012.pdf" target="_blank" rel="noopener">Legge and others 2012</a></b>Five minutes in a virtual building worked about as well as a familiar place.</li>
+      <li><b><a href="https://digitalcommons.mtu.edu/michigantech-p/5227" target="_blank" rel="noopener">Wollen, Weber and Lowry 1972</a></b>Pictures that touch are remembered better. Making them bizarre adds nothing.</li>
+      <li><b><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC4955252" target="_blank" rel="noopener">Horner and others 2016</a></b>Order is remembered better inside one room than across a doorway.</li>
+    </ul></details>
+    <a class="code" href="https://github.com/amogh-code/memory-palace-engine" target="_blank" rel="noopener">See the code</a>
+  </section>
+
+  <section class="onward"><h2>Now walk one.</h2><a class="start" href="play.html">Start</a><p><a href="play.html#bring">Or bring your own chapter</a></p></section>
+</main>
+<script type="module" src="/src/start/made.ts"></script>
+<script src="https://amogh-code.github.io/signature.js" defer></script>
+</body>
+</html>

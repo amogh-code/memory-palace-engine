@@ -1,4 +1,6 @@
 /** The start page: windows that play, one question, and the way in. */
+import './site';
+
 const $$ = <T extends Element = HTMLElement>(q: string, r: ParentNode = document) => [...r.querySelectorAll<T>(q)], body = document.body;
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, mouse = matchMedia('(hover: hover) and (pointer: fine)').matches, net = (navigator as { connection?: { saveData?: boolean } }).connection;
 let seen = false; try { seen = !!localStorage.getItem('memory-palace-seen'); } catch { /* private window */ }

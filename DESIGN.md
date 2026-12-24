@@ -26,6 +26,10 @@
 
 There is no 3D library and no language model. PDF.js decodes PDF files. Nothing else is borrowed at run time.
 
+## The pages
+
+Each page is a room with its own pigment, and an arcade of arches at the top joins them: Home (indigo), Product (turquoise), About (night) and How it's made (bare lime plaster). The arch you are in has its lamp lit. Every picture on them was taken by `tools/pictures.mjs` playing the real palace. On How it's made, the reader, the folding and the statues are the palace's own code from `src/reader`, `src/arch` and `src/sculpt`, not copies.
+
 ## The look
 
 Taken from the lake palaces, stepwells and mirror halls of Rajasthan and Gujarat. Each room has one pigment: indigo, rose, turmeric, turquoise, madder, emerald, aubergine, pearl or saffron. Lime white and indigo ink for words by day, indigo and lamp yellow by night, rani pink for the one thing to press. Type is Eczar and Anek Latin, both drawn in India.

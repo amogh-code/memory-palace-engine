@@ -12,6 +12,7 @@ import { all, at, ball, box, cyl, F, mat, ring, rx, turn } from '../sculpt/sdf';
 import { sculptRaw } from '../sculpt/build';
 import type { Carver } from './carve';
 import { Nav } from './path';
+import { specsOf } from './specs';
 import { Cloth } from './cloth';
 
 export const KIND_NAME: Record<RoomKind, string> = { stepwell: 'Stepwell', rotunda: 'Rotunda', mirror: 'Mirror Hall', garden: 'Garden', cascade: 'Cascade', gallery: 'Long Gallery', kiosk: 'Kiosk', hall: 'Pillared Hall' };
@@ -21,11 +22,6 @@ const NIGHT: LightState = { sunDir: SUN, sunCol: [0.2, 0.27, 0.42], skyGain: 1, 
 
 export interface Spot { room: number; i: number; n: number; fact: Fact; pos: V3; yaw: number; stand: V3; size: number; lamp: V3; main?: Prop; aid?: Prop; sheet?: Prop; cloth?: Cloth; base: M4; aidAt: M4; spin: number; spinV: number; hop: number; hopV: number; lit: number; want: number; learned: boolean; got: boolean | null }
 
-/** The plan every chapter turns into. The same words always build the same palace. */
-export function specsOf(c: Chapter): RoomSpec[] {
-  const h = hash(c.title + c.rooms.map(r => r.title).join('|')), P = PIGMENTS.length, used: number[] = [];
-  return c.rooms.map((r, i) => { let p = (h + i * 4) % P; while (used.slice(-Math.min(P - 1, used.length)).includes(p)) p = (p + 1) % P; used.push(p); return { kind: r.kind, n: r.facts.length, gaps: r.gaps, pigment: p, pigment2: r.kind === 'mirror' ? (p + 4) % P : undefined }; });
-}
 
 /** Gold lettering for one plaque. At night the word is missing until you remember it. */
 function plaque(term: string): Uint8Array {

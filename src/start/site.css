@@ -1,0 +1,28 @@
+/* What the four pages share: the arcade you move by, and the arch every picture sits in. Each page brings its own wall. */
+@import './base.css';
+:root { --bar: 68px; --side: clamp(22px, 5vw, 96px); --arch: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='34 28 332 532' preserveAspectRatio='none'%3E%3Cpath d='M34 560V236A34.3 34.3 0 0 1 43 175.5A34.3 34.3 0 0 1 70 120.4A34.2 34.2 0 0 1 113.4 77.3A34.2 34.2 0 0 1 169.5 53.2C173.5 37.2 192 44 200 28C208 44 226.5 37.2 230.5 53.2A34.2 34.2 0 0 1 286.6 77.3A34.2 34.2 0 0 1 330 120.4A34.3 34.3 0 0 1 357 175.5A34.3 34.3 0 0 1 366 236V560Z'/%3E%3C/svg%3E"); }
+.arcade { position: fixed; z-index: 5; top: 0; right: calc(max(22px, 2.4vw) + 124px); display: flex; gap: 5px; padding: 7px 9px 0; background: var(--lime); border-radius: 0 0 10px 10px; box-shadow: 0 5px 0 #b98a2e; }
+.arcade a { position: relative; display: grid; place-items: end center; min-width: 88px; height: 52px; padding: 0 14px 7px; color: var(--lime); text-decoration: none; font-weight: 650; font-size: 1.02rem; line-height: 1; white-space: nowrap; transition: translate var(--t) var(--spring); }
+.niche { position: absolute; inset: 0; width: 100%; height: 100%; fill: #24398f; stroke: none; z-index: -1; transition: fill .25s; } .arcade a[aria-current] { color: var(--ink); } .arcade [aria-current] .niche { fill: var(--lamp); }
+.arcade .short { display: none; } .arcade a:active { translate: 0 4px; transition-duration: .06s; }
+@media (hover: hover) { .arcade a:not([aria-current]):hover .niche { fill: #1f7a72; } }
+.enter { position: fixed; z-index: 5; top: 0; right: max(16px, 2.4vw); min-width: 112px; min-height: 64px; padding: 8px 18px 2px; font-size: 1.45rem; border-radius: 0 0 26px 26px; transition: scale var(--t) var(--spring), translate .45s var(--spring), opacity .2s, visibility .2s; }
+.away .enter { opacity: 0; visibility: hidden; translate: 0 -30px; }
+
+.lead { max-width: 30em; font-size: clamp(1.12rem, 1.6vw, 1.45rem); line-height: 1.35; }
+.arched { -webkit-mask: var(--arch) 0 0 / 100% 100%; mask: var(--arch) 0 0 / 100% 100%; } img { display: block; max-width: 100%; height: auto; }
+.pick { min-height: 56px; padding: 10px 22px 6px; background: var(--lamp); color: var(--ink); font: 700 1.25rem/1 Eczar, serif; border-radius: 28px 28px 7px 7px; transition: scale var(--t) var(--spring), background .25s, color .25s, opacity .25s; } .pick:active { scale: .93; transition-duration: .06s; } .pick:disabled { cursor: default; }
+@media (hover: hover) { .pick:not(:disabled):hover { scale: 1.05; } }
+.door { display: grid; gap: 12px; text-decoration: none; color: inherit; transition: scale var(--t) var(--spring); touch-action: manipulation; } .door:active { scale: .95; transition-duration: .06s; } .door > span:first-child { position: relative; display: block; } .door img { width: 100%; aspect-ratio: 5/7; object-fit: cover; }
+.door b { font: 700 clamp(1.2rem, 1.7vw, 1.6rem)/1.05 Eczar, serif; letter-spacing: -.01em; } .door small { display: block; font-size: 1rem; margin-top: 5px; }
+@media (hover: hover) { .door:hover { scale: 1.025; } }
+.onward { display: grid; justify-items: center; align-content: center; gap: 28px; text-align: center; padding: clamp(80px, 14vh, 150px) 22px clamp(120px, 18vh, 170px); }
+.onward h2 { font-size: clamp(2.1rem, 5vw, 4.4rem); max-width: 13em; } .onward p a { display: inline-block; padding: 12px 0; font-weight: 650; }
+@media (max-width: 980px) and (min-width: 721px) { .arcade a { min-width: 76px; padding-inline: 10px; } }
+@media (max-width: 720px) {
+  :root { --bar: calc(64px + env(safe-area-inset-top)); }
+  .arcade { left: 0; right: 0; padding: calc(6px + env(safe-area-inset-top)) 8px 0; border-radius: 0; gap: 4px; } .arcade a { flex: 1 1 0; min-width: 0; padding: 0 2px 7px; font-size: .98rem; } .arcade .long { display: none; } .arcade .short { display: block; }
+  .enter { top: auto; bottom: calc(12px + env(safe-area-inset-bottom)); right: 12px; min-width: 104px; min-height: 60px; border-radius: 30px 30px 8px 8px; padding: 8px 14px 2px; font-size: 1.5rem; box-shadow: 0 6px 20px #0d143a66; } .away .enter { translate: 0 30px; }
+  .onward .start { width: min(100%, 360px); }
+}
+@media (max-height: 480px) and (min-width: 721px) { .arcade a { height: 44px; } .enter { min-height: 54px; } }

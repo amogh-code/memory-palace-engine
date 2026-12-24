@@ -109,3 +109,6 @@ dialog h3 { font: 700 1.35rem/1 Eczar, serif; margin-bottom: 14px; } .more { dis
 dialog :focus-visible { outline-color: var(--rani); }
 #wait { color: var(--ink); } #wait p { text-shadow: none; } #wait.bad svg { display: none; }
 #wait .ghost { stroke-dasharray: none; stroke-dashoffset: 0; opacity: .18; }
+
+/* Why this statue: an onion, for layers */
+#why { display: flex; flex-wrap: wrap; gap: 4px 18px; margin-top: 8px; font-size: 1rem; line-height: 1.25; } #why:empty { display: none; } #why span { opacity: .86; } #why b { font-weight: 750; text-transform: capitalize; } #why i { font-style: normal; border-bottom: 3px solid var(--lamp); }

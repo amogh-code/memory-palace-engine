@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { specsOf, SUN } from '../src/app/stage';
+import { SUN } from '../src/app/stage';
+import { specsOf } from '../src/app/specs';
 import { Nav } from '../src/app/path';
 import { buildPalace, Ground, layout, type RoomSpec } from '../src/arch/palace';
 import type { RoomKind } from '../src/arch/rooms';
