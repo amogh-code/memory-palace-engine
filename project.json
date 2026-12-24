@@ -1,6 +1,9 @@
 {
   "title": "Memory Palace Engine",
   "words": "Walkable textbooks",
+  "line": "Drop in a textbook chapter and walk through it as a palace on a lake.",
+  "section": "learn",
+  "wow": 3,
   "play": "play.html",
   "what": [
     "Drop in a textbook chapter and it becomes a palace on a lake that you can walk through.",
